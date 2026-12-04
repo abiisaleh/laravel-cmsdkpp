@@ -17,30 +17,17 @@ class DatabaseSeeder extends Seeder
     {
         // User::factory(10)->create();
 
-        $this->call(OrganizationSeeder::class);
-
         User::factory()->create([
             'name' => 'admin',
             'email' => 'admin@demo.com',
         ]);
 
-        \App\Models\DocumentCategory::create(
-            [
-                'name' => 'SOP & Panduan',
-                'slug' => 'sop-dan-panduan',
-            ],
-            [
-                'name' => 'Perencanaan & Kinerja',
-                'slug' => 'perencanaan-dan-kinerja',
-            ],
-            [
-                'name' => 'Laporan',
-                'slug' => 'laporan',
-            ],
-            [
-                'name' => 'Regulasi',
-                'slug' => 'regulasi',
-            ]
-        );
+        $this->call([
+            PageCategorySeeder::class,
+            PageSeeder::class,
+            DocumentCategorySeeder::class,
+            PostCategorySeeder::class,
+            PostSeeder::class,
+        ]);
     }
 }
