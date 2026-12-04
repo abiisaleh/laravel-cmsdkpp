@@ -88,8 +88,8 @@ class PostForm
                     ->schema([
                         SpatieMediaLibraryFileUpload::make('image')
                             ->collection('post-images')
-                            ->hiddenLabel()
-                            ->acceptedFileTypes(['image/jpeg']),
+                            ->image()
+                            ->hiddenLabel(),
                     ])
                     ->collapsible(),
             ]);
