@@ -1,55 +1,11 @@
 @php
     $budget = $budget ?? config('portal.lppd_2025.budget');
     $rupiah = fn (int $amount): string => 'Rp ' . number_format($amount, 0, ',', '.');
-    $eppidUrl = 'https://e-ppid.jayapurakota.go.id/';
 @endphp
 
-<section aria-labelledby="publikasi-title" class="bg-sand py-16 sm:py-20">
+<div class="border-t border-slate-200 bg-sand py-12 sm:py-14">
     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div class="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
-            <div class="max-w-3xl">
-                <p class="text-xs font-bold uppercase tracking-[0.18em] text-ochre">Keterbukaan informasi</p>
-                <h1 id="publikasi-title" data-animate="word-reveal" class="mt-3 text-3xl font-extrabold tracking-tight text-forest-emerald sm:text-4xl">Publikasi dan PPID</h1>
-                <p class="mt-4 text-base leading-7 text-charcoal/70">
-                    Rujukan dokumen kinerja, dasar kelembagaan, dan transparansi anggaran DKPP Kota Jayapura.
-                </p>
-            </div>
-            <a href="{{ $eppidUrl }}" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-11 items-center justify-center border border-forest-emerald px-4 py-2 text-sm font-bold text-forest-emerald hover:bg-white focus:outline-none focus:ring-2 focus:ring-ochre">
-                Kunjungi E-PPID Kota Jayapura
-                <span class="sr-only">(membuka tab baru)</span>
-            </a>
-        </div>
-
-        <div class="mt-8 overflow-x-auto border border-forest-emerald/10 bg-white">
-            <table class="w-full min-w-[48rem] border-collapse text-left text-sm">
-                <thead class="bg-forest-emerald text-white">
-                    <tr>
-                        <th scope="col" class="px-4 py-3 font-bold">Dokumen</th>
-                        <th scope="col" class="px-4 py-3 font-bold">Kategori</th>
-                        <th scope="col" class="px-4 py-3 font-bold">Tahun</th>
-                        <th scope="col" class="px-4 py-3 font-bold">Akses</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-forest-emerald/10 text-charcoal/75">
-                    @foreach ($documents as $document)
-                        <tr>
-                            <th scope="row" class="px-4 py-4 font-semibold text-charcoal">{{ $document['title'] }}</th>
-                            <td class="px-4 py-4">{{ $document['category'] }}</td>
-                            <td class="px-4 py-4 tabular-nums">{{ $document['year'] }}</td>
-                            <td class="px-4 py-4">
-                                <a href="{{ $eppidUrl }}" target="_blank" rel="noopener noreferrer" class="font-bold text-forest-emerald underline decoration-ochre underline-offset-4">
-                                    Telusuri di E-PPID
-                                    <span class="sr-only">(membuka tab baru)</span>
-                                </a>
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
-        <p class="mt-3 text-xs leading-5 text-charcoal/55">Salinan dokumen resmi diakses melalui portal E-PPID Kota Jayapura.</p>
-
-        <section aria-labelledby="budget-title" class="mt-14 border-t border-forest-emerald/10 pt-10">
+        <section aria-labelledby="budget-title">
             <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
                 <div>
                     <p class="text-xs font-bold uppercase tracking-[0.16em] text-ochre">Akuntabilitas anggaran</p>
@@ -92,4 +48,4 @@
             </p>
         </section>
     </div>
-</section>
+</div>

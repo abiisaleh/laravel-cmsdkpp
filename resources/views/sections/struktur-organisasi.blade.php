@@ -52,6 +52,9 @@
                 <blockquote class="mt-4 font-editorial text-sm leading-7 text-charcoal/75">
                     “Dengan ini, kami menyatakan: Sanggup menyelenggarakan pelayanan sesuai standar pelayanan yang telah ditetapkan dan apabila tidak menepati janji ini, kami siap menerima sanksi sesuai peraturan perundang-undangan yang berlaku.”
                 </blockquote>
+                <a href="{{ route('layanan.maklumat') }}" class="mt-4 inline-flex min-h-11 items-center text-sm font-semibold text-forest-emerald underline decoration-harvest underline-offset-4 hover:text-forest-deep focus:outline-none focus-visible:ring-2 focus-visible:ring-harvest">
+                    Baca maklumat pelayanan lengkap
+                </a>
             </article>
             <article data-animate="card" class="border-l-4 border-forest-emerald bg-sand p-6 sm:p-8">
                 <p class="text-xs font-bold uppercase tracking-[0.16em] text-ochre">Identitas</p>

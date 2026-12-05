@@ -340,9 +340,223 @@ function initializeTicketTracking() {
     });
 }
 
+const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/**
+ * Kartu album galeri: foto bertumpuk berganti otomatis tiap 4 detik dengan crossfade.
+ * Berhenti saat kursor/fokus berada di kartu, saat tab tidak aktif, dan bila pengguna
+ * memilih mengurangi gerakan; titik di bawah foto tetap bisa dipakai untuk berpindah.
+ */
+function initializeGallerySlideshows() {
+    const interval = 4000;
+
+    document.querySelectorAll('[data-gallery-slideshow]').forEach((slideshow) => {
+        const slides = Array.from(slideshow.querySelectorAll('[data-gallery-slide]'));
+        const dots = Array.from(slideshow.querySelectorAll('[data-gallery-dot]'));
+
+        if (slides.length < 2) {
+            return;
+        }
+
+        let current = 0;
+        let timer = null;
+        let paused = false;
+
+        const show = (index) => {
+            const hadFocus = slideshow.contains(document.activeElement) && slides.includes(document.activeElement);
+            current = (index + slides.length) % slides.length;
+
+            slides.forEach((slide, slideIndex) => {
+                const isActive = slideIndex === current;
+                slide.toggleAttribute('data-active', isActive);
+                slide.setAttribute('tabindex', isActive ? '0' : '-1');
+                slide.toggleAttribute('aria-hidden', !isActive);
+            });
+
+            dots.forEach((dot, dotIndex) => {
+                if (dotIndex === current) {
+                    dot.setAttribute('aria-current', 'true');
+                } else {
+                    dot.removeAttribute('aria-current');
+                }
+            });
+
+            if (hadFocus) {
+                slides[current].focus({ preventScroll: true });
+            }
+        };
+
+        const stop = () => {
+            window.clearInterval(timer);
+            timer = null;
+        };
+
+        const start = () => {
+            stop();
+
+            if (!paused && !document.hidden && !prefersReducedMotion()) {
+                timer = window.setInterval(() => show(current + 1), interval);
+            }
+        };
+
+        const pause = () => {
+            paused = true;
+            stop();
+        };
+
+        const resume = () => {
+            paused = false;
+            start();
+        };
+
+        dots.forEach((dot) => {
+            dot.addEventListener('click', () => {
+                show(Number(dot.dataset.galleryDot));
+                start();
+            });
+        });
+
+        slideshow.addEventListener('mouseenter', pause);
+        slideshow.addEventListener('mouseleave', resume);
+        // Hanya fokus keyboard yang menjeda; fokus yang dikembalikan setelah dialog ditutup dengan mouse tidak.
+        slideshow.addEventListener('focusin', (event) => {
+            if (event.target.matches(':focus-visible')) {
+                pause();
+            }
+        });
+        slideshow.addEventListener('focusout', (event) => {
+            if (!slideshow.contains(event.relatedTarget)) {
+                resume();
+            }
+        });
+        slideshow.addEventListener('gallery:goto', (event) => {
+            show(event.detail.index);
+            start();
+        });
+        document.addEventListener('visibilitychange', start);
+
+        start();
+    });
+}
+
+/** Detail album galeri dalam dialog; tanpa JavaScript tautan tetap membuka foto aslinya. */
+function initializeGalleryLightbox() {
+    const dialog = document.querySelector('[data-gallery-dialog]');
+    const items = Array.from(document.querySelectorAll('[data-gallery-item]'));
+
+    if (!dialog || items.length === 0 || typeof dialog.showModal !== 'function') {
+        return;
+    }
+
+    const image = dialog.querySelector('[data-gallery-image]');
+    const caption = dialog.querySelector('[data-gallery-caption]');
+    const position = dialog.querySelector('[data-gallery-position]');
+    const description = dialog.querySelector('[data-gallery-description]');
+    const thumbnails = dialog.querySelector('[data-gallery-thumbnails]');
+    const prevButton = dialog.querySelector('[data-gallery-prev]');
+    const nextButton = dialog.querySelector('[data-gallery-next]');
+    let album = [];
+    let index = 0;
+    let opener = null;
+
+    const show = (newIndex) => {
+        index = (newIndex + album.length) % album.length;
+        const item = album[index];
+
+        image.classList.remove('is-entering');
+        void image.offsetWidth;
+        image.classList.add('is-entering');
+        image.src = item.href;
+        image.alt = item.querySelector('img')?.alt ?? '';
+        caption.textContent = item.dataset.caption ?? '';
+        position.textContent = album.length > 1 ? `Foto ${item.dataset.position ?? `${index + 1} dari ${album.length}`}` : '';
+        description.textContent = item.dataset.description ?? '';
+        description.hidden = !item.dataset.description;
+
+        thumbnails.querySelectorAll('button').forEach((button, buttonIndex) => {
+            if (buttonIndex === index) {
+                button.setAttribute('aria-current', 'true');
+                button.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+            } else {
+                button.removeAttribute('aria-current');
+            }
+        });
+    };
+
+    const renderThumbnails = () => {
+        thumbnails.replaceChildren();
+        thumbnails.hidden = album.length < 2;
+        prevButton.hidden = album.length < 2;
+        nextButton.hidden = album.length < 2;
+
+        album.forEach((item, itemIndex) => {
+            const listItem = document.createElement('li');
+            const button = document.createElement('button');
+            const thumbnail = document.createElement('img');
+
+            button.type = 'button';
+            button.className = 'gallery-thumbnail';
+            button.setAttribute('aria-label', `Tampilkan foto ${itemIndex + 1} dari ${album.length}`);
+            button.addEventListener('click', () => show(itemIndex));
+            thumbnail.src = item.querySelector('img')?.src ?? item.href;
+            thumbnail.alt = '';
+            thumbnail.loading = 'lazy';
+            button.append(thumbnail);
+            listItem.append(button);
+            thumbnails.append(listItem);
+        });
+    };
+
+    items.forEach((item) => {
+        item.addEventListener('click', (event) => {
+            event.preventDefault();
+            opener = item;
+            album = items.filter((candidate) => candidate.dataset.galleryAlbum === item.dataset.galleryAlbum);
+            renderThumbnails();
+            show(album.indexOf(item));
+            dialog.showModal();
+            window.dkppScrollControl?.pause('gallery-dialog');
+        });
+    });
+
+    prevButton.addEventListener('click', () => show(index - 1));
+    nextButton.addEventListener('click', () => show(index + 1));
+    dialog.querySelector('[data-gallery-close]').addEventListener('click', () => dialog.close());
+
+    dialog.addEventListener('click', (event) => {
+        if (event.target === dialog) {
+            dialog.close();
+        }
+    });
+
+    dialog.addEventListener('keydown', (event) => {
+        if (album.length < 2) {
+            return;
+        }
+
+        if (event.key === 'ArrowLeft') {
+            show(index - 1);
+        } else if (event.key === 'ArrowRight') {
+            show(index + 1);
+        }
+    });
+
+    dialog.addEventListener('close', () => {
+        image.src = '';
+        window.dkppScrollControl?.resume('gallery-dialog');
+
+        // Kartu album melanjutkan dari foto terakhir yang dilihat, lalu fokus kembali ke kartu itu.
+        const slideshow = opener?.closest('[data-gallery-slideshow]');
+        slideshow?.dispatchEvent(new CustomEvent('gallery:goto', { detail: { index } }));
+        (slideshow?.querySelector('[data-gallery-slide][data-active]') ?? opener)?.focus();
+    });
+}
+
 function initializePageScripts() {
     initializeNavigation();
     initializeTicketTracking();
+    initializeGallerySlideshows();
+    initializeGalleryLightbox();
 
     import('./animations.js')
         .then(({ initializeAnimations }) => initializeAnimations())
