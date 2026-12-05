@@ -28,6 +28,8 @@ class PostsTable
 
                 TextColumn::make('title')
                     ->label('Judul')
+                    ->wrap()
+                    ->lineClamp(2)
                     ->searchable()
                     ->sortable()
                     ->weight(FontWeight::Medium),
