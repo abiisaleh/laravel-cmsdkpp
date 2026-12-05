@@ -6,32 +6,28 @@ use App\Filament\Resources\Documents\Pages\ManageDocuments;
 use App\Models\Document;
 use App\Models\DocumentCategory;
 use BackedEnum;
-use Filament\Actions\BulkActionGroup;
+use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Table;
-use Filament\Schemas\Components\Utilities\Set;
-use Illuminate\Support\Str;
-use Filament\Actions\Action;
-use Filament\Actions\ActionGroup;
-use Filament\Notifications\Notification;
-use Filament\Schemas\Components\Utilities\Get;
-use Filament\Tables\Columns\SelectColumn;
 use Filament\Tables\Columns\ToggleColumn;
-use Illuminate\Contracts\Support\Htmlable;
+use Filament\Tables\Table;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use LogicException;
-
 
 class DocumentResource extends Resource
 {
@@ -54,22 +50,28 @@ class DocumentResource extends Resource
         return $schema
             ->components([
                 SpatieMediaLibraryFileUpload::make('file')
-                        ->collection('document-files')
-                        ->downloadable()
-                        ->columnSpanFull()
-                        ->live()
-                        ->afterStateUpdated(function ($state, Set $set) {
-                            if ($state instanceof TemporaryUploadedFile) {
-                                // Mengambil nama file tanpa ekstensi (misal: "laporan-2026.pdf" -> "laporan-2026")
-                                $filename = pathinfo($state->getClientOriginalName(), PATHINFO_FILENAME);
+                    ->collection('document-files')
+                    ->downloadable()
+                    ->columnSpanFull()
+                    ->live()
+                    ->afterStateUpdated(function ($state, Set $set) {
+                        if ($state instanceof TemporaryUploadedFile) {
+                            // Mengambil nama file tanpa ekstensi (misal: "laporan-2026.pdf" -> "laporan-2026")
+                            $filename = pathinfo($state->getClientOriginalName(), PATHINFO_FILENAME);
 
-                                $set('title', $filename);
-                            }
-                        }),
+                            $set('title', $filename);
+                        }
+                    }),
                 TextInput::make('title')
                     ->label('Judul')
                     ->required()
                     ->maxLength(255),
+                Textarea::make('description')
+                    ->label('Deskripsi singkat')
+                    ->helperText('Opsional. Ikut dicari saat pengunjung menelusuri dokumen di portal.')
+                    ->rows(3)
+                    ->maxLength(1000)
+                    ->columnSpanFull(),
                 Select::make('document_category_id')
                     ->label('Kategori')
                     ->relationship('documentCategory', 'name')
@@ -109,6 +111,7 @@ class DocumentResource extends Resource
                     ->options(function () {
                         $years = range(now()->year + 1, now()->year - 100);
                         $stringYears = array_map('strval', $years); // Ubah integer ke string
+
                         return array_combine($stringYears, $stringYears);
                     })
                     ->default(now()->year)

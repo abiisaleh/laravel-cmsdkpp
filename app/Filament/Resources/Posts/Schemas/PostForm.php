@@ -80,7 +80,9 @@ class PostForm
                             ->required(),
 
                         DatePicker::make('published_at')
-                            ->label('Tanggal publikasi'),
+                            ->label('Tanggal publikasi')
+                            ->default(today())
+                            ->helperText('Berita tampil di portal mulai tanggal ini. Kosongkan untuk menyimpan sebagai draf.'),
                     ])
                     ->columns(2),
 

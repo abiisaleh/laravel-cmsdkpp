@@ -1,6 +1,32 @@
 <?php
 
 return [
+    /*
+    |--------------------------------------------------------------------------
+    | Kepala Daerah (kartu "Pimpinan Daerah" di banner beranda)
+    |--------------------------------------------------------------------------
+    |
+    | Urutan = urutan tampil. Path relatif ke folder public/.
+    | - photo  : potret 3:4 (kepala & bahu), ideal 480x640 px, WebP/JPG.
+    |            Kosongkan (null) bila belum ada foto; siluet pengganti dipakai otomatis.
+    | - gender : 'male' / 'female', hanya untuk memilih siluet pengganti.
+    |
+    */
+    'officials' => [
+        [
+            'role' => 'Wali Kota Jayapura',
+            'name' => 'Dr. Abisai Rollo, S.H., M.H.',
+            'photo' => 'images/pejabat/walikota.webp',
+            'gender' => 'male',
+        ],
+        [
+            'role' => 'Wakil Wali Kota Jayapura',
+            'name' => 'Dr. Ir. H. Rustan Saru, M.M.',
+            'photo' => 'images/pejabat/wakil-walikota.webp',
+            'gender' => 'male',
+        ],
+    ],
+
     'profile' => [
         'name' => 'Dinas Ketahanan Pangan dan Pertanian Kota Jayapura',
         'head' => [

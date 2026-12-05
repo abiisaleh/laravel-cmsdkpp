@@ -2,12 +2,41 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Document;
+use App\Models\Gallery;
 use App\Models\OrganizationUnit;
+use App\Models\Page;
+use App\Models\Post;
+use App\Models\PostCategory;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 class PortalPageController extends Controller
 {
+    /** Slug yang sudah punya halaman Profil sendiri; halaman admin lain tampil di /profil/{slug}. */
+    public const BUILT_IN_PROFILE_SLUGS = ['sejarah', 'visi-misi', 'struktur-organisasi'];
+
+    /** Halaman CMS yang punya rute sendiri di luar /page/{slug}; tidak ditampilkan di menu Profil. */
+    public const DEDICATED_PAGE_ROUTES = ['maklumat-pelayanan' => 'layanan.maklumat'];
+
+    /** Isi bawaan Maklumat Pelayanan bila halaman `maklumat-pelayanan` belum diterbitkan di CMS. */
+    public const SERVICE_CHARTER_CONTENT = '<blockquote><p>Dengan ini, kami menyatakan sanggup menyelenggarakan pelayanan sesuai standar pelayanan yang telah ditetapkan dan apabila tidak menepati janji ini, kami siap menerima sanksi sesuai peraturan perundang-undangan yang berlaku.</p></blockquote>'
+        .'<p>Sebagai wujud komitmen tersebut, Dinas Ketahanan Pangan dan Pertanian Kota Jayapura berjanji:</p>'
+        .'<ol>'
+        .'<li>Menyelenggarakan pelayanan publik sesuai Standar Pelayanan yang telah ditetapkan secara transparan, akuntabel, dan tidak diskriminatif.</li>'
+        .'<li>Melakukan perbaikan dan peningkatan kualitas pelayanan secara berkelanjutan berdasarkan masukan masyarakat.</li>'
+        .'<li>Bersedia menerima sanksi sesuai peraturan perundang-undangan yang berlaku apabila pelayanan yang diberikan tidak sesuai dengan standar.</li>'
+        .'</ol>';
+
+    public const MONTHS = [
+        '01' => 'Januari', '02' => 'Februari', '03' => 'Maret', '04' => 'April',
+        '05' => 'Mei', '06' => 'Juni', '07' => 'Juli', '08' => 'Agustus',
+        '09' => 'September', '10' => 'Oktober', '11' => 'November', '12' => 'Desember',
+    ];
+
     private const UNIT_SLUGS = [
         'sekretariat',
         'ketersediaan-distribusi-pangan',
@@ -61,9 +90,32 @@ class PortalPageController extends Controller
 
     public function visionMission(): View
     {
+        // Halaman "visi-misi" yang diterbitkan admin menggantikan isi bawaan dari config.
+        $page = Page::query()->published()->where('slug', 'visi-misi')->first();
+
+        if ($page !== null) {
+            return view('pages.profil.halaman', compact('page'));
+        }
+
         return view('pages.profil.visi-misi', [
             'profile' => config('portal.profile'),
         ]);
+    }
+
+    /** Halaman CMS (menu Pages di admin) dengan template generik; draf tidak dapat diakses publik. */
+    public function cmsPage(string $slug): View|RedirectResponse
+    {
+        if (isset(self::DEDICATED_PAGE_ROUTES[$slug])) {
+            return redirect()->route(self::DEDICATED_PAGE_ROUTES[$slug], status: 301);
+        }
+
+        $page = Page::query()
+            ->published()
+            ->with('pageCategory')
+            ->where('slug', $slug)
+            ->firstOrFail();
+
+        return view('pages.profil.halaman', compact('page'));
     }
 
     public function statistics(): View
@@ -81,28 +133,144 @@ class PortalPageController extends Controller
         ]);
     }
 
-    public function documents(): View
+    /**
+     * Daftar dokumen terbit dengan filter gabungan: `q` (judul, deskripsi, atau kategori),
+     * `tahun`, `bulan`, dan `tanggal` (YYYY-MM-DD) terhadap tanggal terbit. Nilai filter
+     * yang tidak valid diabaikan agar tautan lama atau ketikan keliru tidak memunculkan galat.
+     */
+    public function documents(Request $request): View
     {
+        $input = fn (string $key): string => is_string($value = $request->query($key)) ? trim($value) : '';
+
+        $filters = [
+            'q' => Str::limit($input('q'), 100, ''),
+            'tahun' => preg_match('/^\d{4}$/', $input('tahun')) ? $input('tahun') : '',
+            'bulan' => preg_match('/^(0?[1-9]|1[0-2])$/', $input('bulan')) ? sprintf('%02d', (int) $input('bulan')) : '',
+            'tanggal' => $this->validDate($input('tanggal')),
+        ];
+
+        $documents = Document::query()
+            ->published()
+            ->with(['documentCategory', 'media'])
+            ->when($filters['q'] !== '', function (Builder $query) use ($filters): void {
+                $keyword = '%'.mb_strtolower($filters['q']).'%';
+
+                $query->where(function (Builder $query) use ($keyword): void {
+                    $query->whereRaw('LOWER(title) LIKE ?', [$keyword])
+                        ->orWhereRaw("LOWER(COALESCE(description, '')) LIKE ?", [$keyword])
+                        ->orWhereHas('documentCategory', fn (Builder $category) => $category->whereRaw('LOWER(name) LIKE ?', [$keyword]));
+                });
+            })
+            ->when($filters['tahun'] !== '', fn (Builder $query) => $query->whereYear('published_at', $filters['tahun']))
+            ->when($filters['bulan'] !== '', fn (Builder $query) => $query->whereMonth('published_at', $filters['bulan']))
+            ->when($filters['tanggal'] !== '', fn (Builder $query) => $query->whereDate('published_at', $filters['tanggal']))
+            ->orderByDesc('published_at')
+            ->orderBy('title')
+            ->paginate(10)
+            ->withQueryString();
+
+        // Pilihan tahun hanya dari tahun terbit yang benar-benar ada, terbaru lebih dulu.
+        $years = Document::query()
+            ->published()
+            ->pluck('published_at')
+            ->map(fn ($date) => $date->format('Y'))
+            ->unique()
+            ->sortDesc()
+            ->values();
+
         return view('pages.publikasi-ppid.dokumen', [
-            'documents' => config('portal.ppid_documents'),
+            'documents' => $documents,
+            'filters' => $filters,
+            'hasFilters' => collect($filters)->contains(fn (string $value) => $value !== ''),
+            'years' => $years,
+            'months' => self::MONTHS,
             'budget' => config('portal.lppd_2025.budget'),
         ]);
     }
 
-    public function newsIndex(): View
+    private function validDate(string $value): string
     {
-        return view('pages.publikasi-ppid.berita', [
-            'programs' => config('portal.lppd_2025.programs'),
+        if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
+            return '';
+        }
+
+        [$year, $month, $day] = array_map('intval', explode('-', $value));
+
+        return checkdate($month, $day, $year) ? $value : '';
+    }
+
+    /** Album foto terbit (9 per halaman), terbaru lebih dulu. */
+    public function gallery(): View
+    {
+        return view('pages.galeri', [
+            'galleries' => Gallery::query()
+                ->published()
+                ->with('media')
+                ->orderByDesc('published_at')
+                ->orderByDesc('id')
+                ->paginate(9),
         ]);
     }
 
-    public function newsDetail(string $slug): View
+    /** Semua berita terbit. Filter lama `?kategori=` dialihkan ke /posts/category/{slug}. */
+    public function newsIndex(Request $request): View|RedirectResponse
     {
+        if (filled($request->query('kategori'))) {
+            return redirect()->route('posts.category', ['slug' => $request->query('kategori')], 301);
+        }
+
+        return $this->newsListing(null);
+    }
+
+    public function postsByCategory(string $slug): View
+    {
+        return $this->newsListing(PostCategory::query()->where('slug', $slug)->firstOrFail());
+    }
+
+    public function postShow(string $slug): View
+    {
+        return view('pages.publikasi-ppid.post-detail', [
+            'post' => Post::query()
+                ->published()
+                ->with(['postCategory', 'media'])
+                ->where('slug', $slug)
+                ->firstOrFail(),
+        ]);
+    }
+
+    public function newsDetail(string $slug): View|RedirectResponse
+    {
+        // Alamat lama berita CMS dialihkan ke /post/{slug}; slug lain adalah ringkasan program LPPD.
+        if (Post::query()->published()->where('slug', $slug)->exists()) {
+            return redirect()->route('post.show', ['slug' => $slug], 301);
+        }
+
         $program = collect(config('portal.lppd_2025.programs'))->firstWhere('slug', $slug);
 
         abort_if($program === null, 404);
 
         return view('pages.publikasi-ppid.berita-detail', compact('program'));
+    }
+
+    /** Daftar berita terbit (10 per halaman), opsional terfilter satu kategori. */
+    private function newsListing(?PostCategory $category): View
+    {
+        return view('pages.publikasi-ppid.berita', [
+            'posts' => Post::query()
+                ->published()
+                ->with(['postCategory', 'media'])
+                ->when($category, fn ($query) => $query->whereBelongsTo($category, 'postCategory'))
+                ->orderByDesc('published_at')
+                ->orderByDesc('id')
+                ->paginate(10)
+                ->withQueryString(),
+            'category' => $category,
+            'categories' => PostCategory::query()
+                ->whereHas('posts', fn ($query) => $query->published())
+                ->orderBy('name')
+                ->get(['id', 'name', 'slug']),
+            'programs' => config('portal.lppd_2025.programs'),
+        ]);
     }
 
     public function unit(string $slug): View|RedirectResponse
@@ -133,6 +301,18 @@ class PortalPageController extends Controller
     {
         return view('pages.layanan-publik.index', [
             'serviceTypes' => LayananPublikController::SERVICE_TYPES,
+        ]);
+    }
+
+    /** Maklumat Pelayanan: isi dari halaman CMS `maklumat-pelayanan`, atau redaksi bawaan bila belum diterbitkan. */
+    public function serviceCharter(): View
+    {
+        $page = Page::query()->published()->where('slug', 'maklumat-pelayanan')->first();
+
+        return view('pages.layanan-publik.maklumat-pelayanan', [
+            'content' => $page?->content ?? self::SERVICE_CHARTER_CONTENT,
+            'issuedAt' => $page?->published_at,
+            'head' => config('portal.profile.head'),
         ]);
     }
 

@@ -18,7 +18,7 @@
                 Portal Dinas Ketahanan Pangan dan Pertanian Kota Jayapura—ruang informasi untuk mengenal layanan, program, dan data pangan serta pertanian daerah.
             </p>
             <div class="mt-9 flex flex-wrap gap-3">
-                <x-button :href="route('profil.sejarah')">
+                <x-button :href="route('profil.sejarah')" variant="accent">
                     Mengenal DKPP
                 </x-button>
                 <x-button :href="route('data-kinerja.statistik-komoditas')" variant="secondary">
@@ -27,22 +27,41 @@
             </div>
         </div>
 
-        <div aria-hidden="true" class="relative mx-auto flex aspect-square w-full max-w-md items-center justify-center">
-            <div class="absolute inset-5 rounded-full border border-white/15"></div>
-            <div class="absolute inset-12 rounded-full border border-white/15"></div>
-            <div class="absolute inset-[4.5rem] rounded-full border border-dashed border-ochre/80"></div>
-            <div class="relative flex h-48 w-48 items-center justify-center rounded-full bg-sand text-center text-forest-emerald shadow-2xl sm:h-56 sm:w-56">
-                <div>
-                    <span class="font-editorial block text-5xl leading-none">DKPP</span>
-                    <span class="mt-3 block text-[0.65rem] font-bold uppercase tracking-[0.18em]">Kota Jayapura</span>
+        @php
+            $officials = config('portal.officials', []);
+        @endphp
+        @if (count($officials) > 0)
+            {{-- Kartu transparan: satu-satunya elemen ber-blur di halaman; latar sawah tetap terlihat, teks putih tetap kontras di atas overlay hijau. --}}
+            <section aria-labelledby="pimpinan-daerah-title" data-animate="card" class="mx-auto w-full max-w-lg rounded-lg border border-white/25 bg-white/10 p-5 text-white backdrop-blur-sm lg:max-w-none">
+                <h2 id="pimpinan-daerah-title" class="text-sm font-semibold text-white/85">Pimpinan Daerah Kota Jayapura</h2>
+                <div class="mt-4 grid grid-cols-2 gap-4">
+                    @foreach ($officials as $official)
+                        @php
+                            $gender = ($official['gender'] ?? 'male') === 'female' ? 'female' : 'male';
+                            $fallback = asset("images/pejabat/dummy-{$gender}.svg");
+                            $photo = $official['photo'] ?? null;
+                            $hasPhoto = filled($photo) && is_file(public_path($photo));
+                            $role = $official['role'] ?? '';
+                            $name = $official['name'] ?? '';
+                        @endphp
+                        <figure class="min-w-0">
+                            <img
+                                src="{{ $hasPhoto ? asset($photo) : $fallback }}"
+                                alt="{{ $hasPhoto ? "Foto {$role}, {$name}" : "Foto {$role} belum tersedia" }}"
+                                width="240"
+                                height="320"
+                                decoding="async"
+                                class="block aspect-[3/4] h-auto w-full rounded-md bg-white/15 object-cover object-top"
+                                onerror="this.onerror=null;this.src='{{ $fallback }}';this.alt='{{ e("Foto {$role} belum tersedia") }}'"
+                            >
+                            <figcaption class="mt-2.5">
+                                <span class="block text-sm font-bold leading-snug">{{ $name }}</span>
+                                <span class="mt-0.5 block text-xs text-white/80">{{ $role }}</span>
+                            </figcaption>
+                        </figure>
+                    @endforeach
                 </div>
-            </div>
-            <span class="absolute left-[12%] top-[25%] h-3 w-3 rounded-full bg-ochre"></span>
-            <span class="absolute bottom-[18%] right-[14%] h-2.5 w-2.5 rounded-full bg-white/70"></span>
-            <span class="absolute right-[10%] top-[20%] h-1.5 w-1.5 rounded-full bg-ochre/80"></span>
-            <p class="absolute bottom-1 left-0 right-0 text-center text-xs uppercase tracking-[0.16em] text-white/80">
-                Prasetya Adi Karya
-            </p>
-        </div>
+            </section>
+        @endif
     </div>
 </section>

@@ -1,24 +1,90 @@
 <?php
 
+use App\Models\Document;
+use App\Models\DocumentCategory;
 use App\Models\LayananPublikTicket;
 use App\Models\OrganizationPosition;
 use App\Models\OrganizationUnit;
+use App\Models\Page;
+use App\Models\Post;
+use App\Models\PostCategory;
 use Database\Seeders\OrganizationSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
+function createPost(array $attributes = []): Post
+{
+    $category = PostCategory::query()->firstOrCreate(
+        ['slug' => 'berita-dinas'],
+        ['name' => 'Berita Dinas'],
+    );
+
+    return Post::query()->forceCreate([
+        'post_category_id' => $category->id,
+        'title' => 'Judul berita uji',
+        'slug' => 'judul-berita-uji',
+        'content' => '<p>Isi berita uji.</p>',
+        'published_at' => today(),
+        ...$attributes,
+    ]);
+}
+
 test('homepage renders the complete portal sections', function () {
     $this->get(route('home'))
         ->assertOk()
         ->assertSee('Menjaga pangan, menumbuhkan masa depan.')
+        ->assertSee('Abisai Rollo')
         ->assertSee('Capaian utama DKPP')
         ->assertSee('372,6 ton')
         ->assertSee('112.084 kuintal')
-        ->assertSee('Warta terbaru')
+        ->assertSee('Di bawah target')
         ->assertSee('Gerakan Pasar Murah untuk Pengendalian Inflasi')
-        ->assertSee(route('layanan.pengajuan'), false)
+        ->assertSee(route('profil.sejarah'), false)
         ->assertDontSee('chart.umd.min.js', false);
+});
+
+test('homepage shows an empty state when no news is published', function () {
+    createPost(['slug' => 'belum-terbit', 'title' => 'Berita masa depan', 'published_at' => today()->addDay()]);
+
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertSee('Belum ada berita yang diterbitkan.')
+        ->assertDontSee('Berita masa depan');
+});
+
+test('homepage lists the three latest published news, newest first', function () {
+    createPost(['slug' => 'berita-1', 'title' => 'Berita tertua', 'published_at' => today()->subDays(3)]);
+    createPost(['slug' => 'berita-2', 'title' => 'Berita kedua', 'published_at' => today()->subDays(2)]);
+    createPost(['slug' => 'berita-3', 'title' => 'Berita ketiga', 'published_at' => today()->subDay()]);
+    createPost(['slug' => 'berita-4', 'title' => 'Berita paling baru', 'published_at' => today()]);
+
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertSeeInOrder(['Informasi terbaru', 'Berita paling baru', 'Berita ketiga', 'Berita kedua'])
+        ->assertSee(route('post.show', ['slug' => 'berita-4']), false)
+        ->assertDontSee('Berita tertua')
+        ->assertDontSee('Belum ada berita yang diterbitkan.');
+});
+
+test('published news has a public detail page and drafts stay hidden', function () {
+    createPost(['slug' => 'berita-terbit', 'title' => 'Berita yang terbit', 'content' => '<p>Isi lengkap.</p><script>alert(1)</script>']);
+    createPost(['slug' => 'berita-draf', 'title' => 'Berita draf', 'published_at' => null]);
+
+    $this->get(route('post.show', ['slug' => 'berita-terbit']))
+        ->assertOk()
+        ->assertSee('Berita yang terbit')
+        ->assertSee('Isi lengkap.')
+        ->assertDontSee('<script>alert(1)</script>', false);
+
+    $this->get(route('post.show', ['slug' => 'berita-draf']))->assertNotFound();
+    $this->get(route('post.show', ['slug' => 'tidak-ada']))->assertNotFound();
+
+    // Alamat lama berita CMS dialihkan permanen; draf tidak dialihkan.
+    $this->get(route('publikasi.berita.show', ['slug' => 'berita-terbit']))
+        ->assertRedirect(route('post.show', ['slug' => 'berita-terbit']))
+        ->assertStatus(301);
+    $this->get(route('publikasi.berita.show', ['slug' => 'berita-draf']))->assertNotFound();
 });
 
 test('multi-page navigation routes render their own views and breadcrumbs', function () {
@@ -33,6 +99,7 @@ test('multi-page navigation routes render their own views and breadcrumbs', func
         ['route' => 'data-kinerja.capaian-kinerja', 'title' => 'Capaian kinerja'],
         ['route' => 'layanan.standar', 'title' => 'Standar pelayanan publik'],
         ['route' => 'layanan.pengajuan', 'title' => 'Pengajuan layanan daring'],
+        ['route' => 'layanan.maklumat', 'title' => 'Maklumat Pelayanan'],
         ['route' => 'publikasi.dokumen', 'title' => 'Dokumen PPID'],
         ['route' => 'publikasi.berita.index', 'title' => 'Warta kegiatan'],
         ['route' => 'publikasi.berita.show', 'parameters' => ['slug' => 'gerakan-pasar-murah-2025'], 'title' => 'Gerakan Pasar Murah untuk Pengendalian Inflasi'],
@@ -322,4 +389,130 @@ test('tracking unknown ticket numbers returns not found', function () {
 
 test('application timezone is set for Jayapura', function () {
     expect(config('app.timezone'))->toBe('Asia/Jayapura');
+});
+
+test('the service charter page shows the built-in charter and the head of office approval', function () {
+    $this->get(route('layanan.maklumat'))
+        ->assertOk()
+        ->assertSee('Maklumat Pelayanan')
+        ->assertSee('kami siap menerima sanksi sesuai peraturan perundang-undangan yang berlaku')
+        ->assertSee('transparan, akuntabel, dan tidak diskriminatif')
+        ->assertSee('perbaikan dan peningkatan kualitas pelayanan secara berkelanjutan')
+        ->assertSee('Plt. Kepala Dinas Ketahanan Pangan dan Pertanian Kota Jayapura')
+        ->assertSee('Gerardus Ikanubun, S.Pi., M.Si.')
+        ->assertSee('NIP. 19751130 200212 1 006');
+});
+
+test('the service charter uses the published CMS page, is linked from the menu and homepage, and stays out of the profile menu', function () {
+    Page::query()->create([
+        'title' => 'Maklumat Pelayanan',
+        'slug' => 'maklumat-pelayanan',
+        'content' => '<ol><li>Janji layanan dari admin.</li></ol>',
+        'published_at' => today()->subDay(),
+    ]);
+
+    $this->get(route('layanan.maklumat'))
+        ->assertOk()
+        ->assertSee('Janji layanan dari admin.')
+        ->assertSee(today()->subDay()->locale('id')->translatedFormat('d F Y'));
+
+    $home = $this->get(route('home'))->assertOk();
+    $home->assertSee(route('layanan.maklumat'), false)
+        ->assertDontSee(route('page.show', ['slug' => 'maklumat-pelayanan']), false);
+
+    $this->get(route('page.show', ['slug' => 'maklumat-pelayanan']))
+        ->assertRedirect(route('layanan.maklumat'))
+        ->assertStatus(301);
+});
+
+function createDocument(string $title, string $publishedAt, array $attributes = []): Document
+{
+    $category = DocumentCategory::query()->firstOrCreate(['slug' => 'laporan'], ['name' => 'Laporan']);
+
+    return Document::query()->forceCreate([
+        'document_category_id' => $category->id,
+        'title' => $title,
+        'year' => substr($publishedAt, 0, 4),
+        'published_at' => $publishedAt,
+        ...$attributes,
+    ]);
+}
+
+test('the document page filters by keyword, year, month and exact date, alone or combined', function () {
+    $this->travelTo('2026-12-04');
+
+    createDocument('Renstra DKPP 2025-2029', '2025-03-10', ['description' => 'Rencana strategis lima tahunan.']);
+    createDocument('LAKIP Tahun 2025', '2026-02-15');
+    createDocument('LPPD Tahun 2025', '2026-03-15');
+    createDocument('Laporan Keuangan Triwulan', '2026-03-20');
+    createDocument('Dokumen draf rahasia', '2026-03-15', ['published_at' => null]);
+
+    $titles = fn (array $query) => collect(['Renstra DKPP 2025-2029', 'LAKIP Tahun 2025', 'LPPD Tahun 2025', 'Laporan Keuangan Triwulan'])
+        ->filter(fn (string $title) => str_contains($this->get(route('publikasi.dokumen', $query))->assertOk()->getContent(), $title))
+        ->values()
+        ->all();
+
+    // Tanpa filter: semua dokumen terbit, draf tersembunyi, tahun dari data.
+    $this->get(route('publikasi.dokumen'))
+        ->assertOk()
+        ->assertSee('4 dokumen')
+        ->assertDontSee('Dokumen draf rahasia')
+        ->assertSee('<option value="2026"', false)
+        ->assertSee('<option value="2025"', false)
+        ->assertDontSee('<option value="2024"', false)
+        ->assertSee('Desember')
+        ->assertDontSee('Reset filter');
+
+    // Kata kunci tidak peka huruf besar-kecil, juga mencari deskripsi.
+    expect($titles(['q' => 'lakip']))->toBe(['LAKIP Tahun 2025']);
+    expect($titles(['q' => 'RENCANA STRATEGIS']))->toBe(['Renstra DKPP 2025-2029']);
+
+    expect($titles(['tahun' => '2025']))->toBe(['Renstra DKPP 2025-2029']);
+    expect($titles(['bulan' => '03']))->toBe(['Renstra DKPP 2025-2029', 'LPPD Tahun 2025', 'Laporan Keuangan Triwulan']);
+    expect($titles(['tanggal' => '2026-03-15']))->toBe(['LPPD Tahun 2025']);
+
+    // Gabungan filter.
+    expect($titles(['tahun' => '2026', 'bulan' => '3']))->toBe(['LPPD Tahun 2025', 'Laporan Keuangan Triwulan']);
+    expect($titles(['q' => 'keuangan', 'tahun' => '2026', 'bulan' => '03']))->toBe(['Laporan Keuangan Triwulan']);
+
+    // Kata kunci juga mencocokkan nama kategori (semua dokumen uji berkategori Laporan).
+    expect($titles(['q' => 'laporan', 'tahun' => '2026', 'bulan' => '03']))->toBe(['LPPD Tahun 2025', 'Laporan Keuangan Triwulan']);
+
+    // Nilai filter dipertahankan, ringkasan dan tombol reset tampil.
+    $this->get(route('publikasi.dokumen', ['q' => 'lppd', 'tahun' => '2026', 'bulan' => '03', 'tanggal' => '2026-03-15']))
+        ->assertOk()
+        ->assertSee('value="lppd"', false)
+        ->assertSee('<option value="2026" selected', false)
+        ->assertSee('<option value="03" selected', false)
+        ->assertSee('value="2026-03-15"', false)
+        ->assertSee('Ditemukan')
+        ->assertSee('1 dokumen')
+        ->assertSee('bulan Maret')
+        ->assertSee('15 Maret 2026')
+        ->assertSee('Reset filter');
+
+    // Tidak ada hasil.
+    $this->get(route('publikasi.dokumen', ['q' => 'tidak-ada-dokumen-ini']))
+        ->assertOk()
+        ->assertSee('Tidak ada dokumen yang cocok dengan pencarian Anda.');
+
+    // Nilai tidak valid diabaikan, bukan galat.
+    $this->get(route('publikasi.dokumen', ['tahun' => 'abc', 'bulan' => '13', 'tanggal' => '2026-02-30', 'q' => ['x']]))
+        ->assertOk()
+        ->assertSee('4 dokumen');
+});
+
+test('the document page paginates and keeps filters in the pagination links', function () {
+    $this->travelTo('2026-12-04');
+
+    foreach (range(1, 12) as $number) {
+        createDocument(sprintf('Laporan bulanan %02d', $number), '2026-'.sprintf('%02d', $number).'-01');
+    }
+
+    $this->get(route('publikasi.dokumen', ['q' => 'laporan', 'tahun' => '2026']))
+        ->assertOk()
+        ->assertSee('12 dokumen')
+        ->assertSee('Laporan bulanan 12')
+        ->assertDontSee('Laporan bulanan 02')
+        ->assertSee('q=laporan&amp;tahun=2026&amp;page=2', false);
 });
