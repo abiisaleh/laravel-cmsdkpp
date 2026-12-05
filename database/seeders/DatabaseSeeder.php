@@ -14,6 +14,20 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        // User::factory(10)->create();
+
+        User::factory()->create([
+            'name' => 'admin',
+            'email' => 'admin@demo.com',
+        ]);
+
+        $this->call([
+            PageCategorySeeder::class,
+            PageSeeder::class,
+            DocumentCategorySeeder::class,
+            PostCategorySeeder::class,
+            PostSeeder::class,
+        ]);
         $this->call(OrganizationSeeder::class);
         $this->call(PortalContentSeeder::class);
     }

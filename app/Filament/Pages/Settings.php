@@ -15,6 +15,7 @@ use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Contracts\Support\Htmlable;
 
 class Settings extends SettingsPage
 {
@@ -27,6 +28,11 @@ class Settings extends SettingsPage
     protected static ?int $navigationSort = 1;
 
     protected static string $settings = SettingsGeneralSetting::class;
+
+    public function getSubheading(): string | Htmlable | null
+    {
+        return 'Perubahan pada pengaturan ini akan langsung diterapkan dan ditampilkan pada bagian footer halaman utama (landing page "/").';
+    }
 
     public function form(Schema $schema): Schema
     {
