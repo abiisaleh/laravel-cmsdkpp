@@ -11,6 +11,32 @@
     border-right: 1px solid #1f3532 !important;
 }
 
+.fi-sidebar-nav {
+    scrollbar-color: #347b70 transparent;
+    scrollbar-width: thin;
+}
+
+.fi-sidebar-nav::-webkit-scrollbar {
+    width: 8px;
+}
+
+.fi-sidebar-nav::-webkit-scrollbar-track {
+    margin-block: 0.5rem;
+    background: transparent;
+}
+
+.fi-sidebar-nav::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #34d399, #0f766e);
+    background-clip: padding-box;
+}
+
+.fi-sidebar-nav::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(180deg, #6ee7b7, #10b981);
+    background-clip: padding-box;
+}
+
 /* Header Logo di Sidebar */
 .fi-sidebar-header {
     background-color: #132220 !important;

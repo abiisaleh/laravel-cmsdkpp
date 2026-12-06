@@ -28,7 +28,8 @@ class DatabaseSeeder extends Seeder
             DocumentCategorySeeder::class,
             PostCategorySeeder::class,
             PostSeeder::class,
+            OrganizationSeeder::class,
+            PortalContentSeeder::class
         ]);
-        $this->call(PortalContentSeeder::class);
     }
 }
