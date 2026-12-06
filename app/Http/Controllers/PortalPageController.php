@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Document;
+use App\Models\DocumentCategory;
 use App\Models\Gallery;
 use App\Models\OrganizationUnit;
 use App\Models\Page;
@@ -138,8 +139,15 @@ class PortalPageController extends Controller
      * `tahun`, `bulan`, dan `tanggal` (YYYY-MM-DD) terhadap tanggal terbit. Nilai filter
      * yang tidak valid diabaikan agar tautan lama atau ketikan keliru tidak memunculkan galat.
      */
-    public function documents(Request $request): View
+    public function documents(Request $request, ?string $category = null): View
     {
+        // Halaman per jenis dokumen (Renstra, LAKIP, ...): /publikasi-ppid/dokumen/{slug}.
+        $currentCategory = $category === null
+            ? null
+            : DocumentCategory::query()->with('parent')->where('slug', $category)->firstOrFail();
+        // Halaman grup (mis. Perencanaan) memuat dokumen semua jenis di dalamnya.
+        $categoryIds = $currentCategory?->idsWithChildren();
+
         $input = fn (string $key): string => is_string($value = $request->query($key)) ? trim($value) : '';
 
         $filters = [
@@ -152,6 +160,7 @@ class PortalPageController extends Controller
         $documents = Document::query()
             ->published()
             ->with(['documentCategory', 'media'])
+            ->when($categoryIds, fn (Builder $query) => $query->whereIn('document_category_id', $categoryIds))
             ->when($filters['q'] !== '', function (Builder $query) use ($filters): void {
                 $keyword = '%'.mb_strtolower($filters['q']).'%';
 
@@ -172,6 +181,7 @@ class PortalPageController extends Controller
         // Pilihan tahun hanya dari tahun terbit yang benar-benar ada, terbaru lebih dulu.
         $years = Document::query()
             ->published()
+            ->when($categoryIds, fn (Builder $query) => $query->whereIn('document_category_id', $categoryIds))
             ->pluck('published_at')
             ->map(fn ($date) => $date->format('Y'))
             ->unique()
@@ -179,6 +189,7 @@ class PortalPageController extends Controller
             ->values();
 
         return view('pages.publikasi-ppid.dokumen', [
+            'currentCategory' => $currentCategory,
             'documents' => $documents,
             'filters' => $filters,
             'hasFilters' => collect($filters)->contains(fn (string $value) => $value !== ''),

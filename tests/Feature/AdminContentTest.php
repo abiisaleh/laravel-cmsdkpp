@@ -2,6 +2,7 @@
 
 use App\Models\Document;
 use App\Models\DocumentCategory;
+use App\Models\Flyer;
 use App\Models\Gallery;
 use App\Models\Page;
 use App\Models\PageCategory;
@@ -11,6 +12,7 @@ use App\Settings\GeneralSetting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 uses(RefreshDatabase::class);
 
@@ -301,4 +303,56 @@ test('the homepage shows an empty gallery state and the old gallery address redi
     $this->get(route('home'))->assertSee('Belum ada foto kegiatan yang diterbitkan.');
 
     $this->get('/publikasi-ppid/galeri')->assertRedirect('/galeri')->assertStatus(301);
+});
+
+test('the homepage shows only the images of published flyers, in admin order', function () {
+    Storage::fake('public');
+
+    $second = Flyer::query()->create(['title' => 'Flyer kedua', 'sort_order' => 2, 'published_at' => today()]);
+    $second->addMedia(UploadedFile::fake()->image('kedua.jpg', 1080, 1350))->toMediaCollection(Flyer::IMAGE_COLLECTION);
+
+    $first = Flyer::query()->create(['title' => 'Flyer pertama', 'link' => 'https://contoh.test/acara', 'sort_order' => 1, 'published_at' => today()]);
+    $first->addMedia(UploadedFile::fake()->image('pertama.jpg', 1080, 1350))->toMediaCollection(Flyer::IMAGE_COLLECTION);
+
+    $draft = Flyer::query()->create(['title' => 'Flyer draf', 'published_at' => null]);
+    $draft->addMedia(UploadedFile::fake()->image('draf.jpg', 1080, 1350))->toMediaCollection(Flyer::IMAGE_COLLECTION);
+
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertSeeInOrder(['alt="Flyer pertama"', 'alt="Flyer kedua"'], false)
+        ->assertSee('href="https://contoh.test/acara"', false)
+        ->assertSee($second->getFirstMediaUrl(Flyer::IMAGE_COLLECTION), false)
+        ->assertSee($second->getFirstMediaUrl(Flyer::IMAGE_COLLECTION, 'preview'), false)
+        ->assertDontSee('<h3 class="mt-1 text-lg font-bold leading-snug text-charcoal">', false)
+        ->assertDontSee('Flyer draf')
+        ->assertDontSee('Belum ada flyer yang diterbitkan.');
+});
+
+test('flyers keep their own shape in one equal-height row, nothing is cropped', function () {
+    Storage::fake('public');
+
+    $landscape = Flyer::query()->create(['title' => null, 'sort_order' => 1, 'published_at' => today()]);
+    $landscape->addMedia(UploadedFile::fake()->image('lebar.jpg', 1600, 900))->toMediaCollection(Flyer::IMAGE_COLLECTION);
+
+    $portrait = Flyer::query()->create(['title' => 'Flyer tegak', 'sort_order' => 2, 'published_at' => today()]);
+    $portrait->addMedia(UploadedFile::fake()->image('tegak.jpg', 1080, 1350))->toMediaCollection(Flyer::IMAGE_COLLECTION);
+
+    expect($landscape->fresh()->isLandscape())->toBeTrue()
+        ->and($portrait->fresh()->isLandscape())->toBeFalse();
+
+    $response = $this->get(route('home'));
+    $flyerSection = Str::between($response->getContent(), 'id="flyer-title"', '</section>');
+
+    expect($flyerSection)->not->toContain('object-cover')->not->toContain('aspect-')->toContain('data-flyer-track');
+
+    $response
+        ->assertOk()
+        ->assertSeeInOrder([
+            'data-flyer-orientation="landscape"',
+            'alt="Flyer pengumuman DKPP Kota Jayapura"',
+            'width="1600" height="900"',
+            'data-flyer-orientation="portrait"',
+            'alt="Flyer tegak"',
+            'width="1080" height="1350"',
+        ], false);
 });

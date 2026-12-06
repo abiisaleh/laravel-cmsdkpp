@@ -2,12 +2,7 @@
 
 @section('title', 'Beranda | DKPP Kota Jayapura')
 
-@php
-$rupiah = fn (int $amount) => 'Rp '.number_format($amount, 0, ',', '.');
-$belowTarget = fn (string $achievement) => is_numeric($value = str_replace(',', '.', rtrim($achievement, '%'))) && (float) $value < 100;
-    @endphp
-
-    @section('content')
+@section('content')
     @include('sections.hero')
 
     <section aria-labelledby="warta-terbaru-title" class="bg-sand py-12 sm:py-14">
@@ -35,127 +30,63 @@ $belowTarget = fn (string $achievement) => is_numeric($value = str_replace(',', 
     </div>
     </section>
 
-    <section aria-labelledby="layanan-beranda-title" class="border-t border-slate-200 bg-white py-12 sm:py-14">
+    <section aria-labelledby="flyer-title" class="border-t border-slate-200 bg-white py-12 sm:py-14">
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
                 <div class="max-w-2xl">
-                    <h2 id="layanan-beranda-title" data-animate="word-reveal" class="text-2xl font-bold text-charcoal sm:text-3xl">Layanan publik</h2>
-                    <p class="mt-2 text-muted">Standar, janji pelayanan, dan permohonan layanan DKPP Kota Jayapura.</p>
+                    <h2 id="flyer-title" data-animate="word-reveal" class="text-2xl font-bold text-charcoal sm:text-3xl">Pengumuman &amp; agenda</h2>
+                    <p class="mt-2 text-muted">Informasi kegiatan dan layanan DKPP Kota Jayapura yang akan datang.</p>
                 </div>
-                <a href="{{ route('layanan.index') }}" class="inline-flex min-h-11 items-center rounded-md text-sm font-semibold text-forest-emerald underline decoration-harvest underline-offset-4 hover:text-forest-deep focus:outline-none focus-visible:ring-2 focus-visible:ring-harvest">
-                    Semua layanan publik
-                </a>
-            </div>
-
-            <ul data-animate="card-group" class="mt-6 grid gap-4 md:grid-cols-3">
-                @foreach ([
-                    ['route' => 'layanan.maklumat', 'title' => 'Maklumat pelayanan', 'text' => 'Janji dan kesanggupan DKPP menyelenggarakan pelayanan sesuai standar.'],
-                    ['route' => 'layanan.standar', 'title' => 'Standar pelayanan', 'text' => 'Persyaratan, prosedur, waktu, biaya, dan produk layanan.'],
-                    ['route' => 'layanan.pengajuan', 'title' => 'Pengajuan layanan daring', 'text' => 'Ajukan permohonan dan pantau statusnya dengan nomor tiket.'],
-                ] as $service)
-                <li data-animate="card" class="relative flex flex-col rounded-lg border border-slate-200 bg-sand p-5 hover:border-forest-emerald/40">
-                    <h3 class="text-lg font-bold text-charcoal">
-                        <a href="{{ route($service['route']) }}" class="after:absolute after:inset-0 hover:text-forest-emerald focus:outline-none focus-visible:underline focus-visible:decoration-harvest">{{ $service['title'] }}</a>
-                    </h3>
-                    <p class="mt-1 text-sm leading-6 text-muted">{{ $service['text'] }}</p>
-                </li>
-                @endforeach
-            </ul>
-        </div>
-    </section>
-
-    <section aria-labelledby="ringkasan-title" class="border-y border-slate-200 bg-white py-12 sm:py-14">
-        <div class="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-4 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:px-8">
-            <div class="min-w-0 lg:col-span-4">
-                <h2 id="ringkasan-title" data-animate="word-reveal" class="text-2xl font-bold text-charcoal sm:text-3xl">Capaian utama DKPP 2025</h2>
-                <p class="mt-3 text-muted">Target dan realisasi indikator produksi menurut {{ $source }}.</p>
-
-                @if ($budget)
-                <div class="mt-6 border-t border-slate-200 pt-6">
-                    <p class="text-sm font-medium text-muted">Realisasi anggaran</p>
-                    <p class="mt-1 font-heading text-4xl font-bold tabular-nums text-forest-emerald">{{ $budget['total_percentage'] }}</p>
-                    <p class="mt-1 text-sm tabular-nums text-muted">
-                        {{ $rupiah($budget['total_realization']) }} dari pagu {{ $rupiah($budget['total_pagu']) }}
-                    </p>
+                @if ($flyers->isNotEmpty())
+                {{-- Tombol geser hanya dimunculkan JS bila deretan flyer lebih lebar dari layar. --}}
+                <div data-flyer-controls hidden class="hidden shrink-0 gap-2 sm:flex">
+                    <button type="button" data-flyer-prev aria-controls="flyer-track" class="inline-flex h-11 w-11 items-center justify-center rounded-md border border-slate-300 bg-white text-forest-emerald hover:bg-forest-emerald/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-harvest disabled:cursor-not-allowed disabled:opacity-40">
+                        <span class="sr-only">Flyer sebelumnya</span>
+                        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 18l-6-6 6-6" /></svg>
+                    </button>
+                    <button type="button" data-flyer-next aria-controls="flyer-track" class="inline-flex h-11 w-11 items-center justify-center rounded-md border border-slate-300 bg-white text-forest-emerald hover:bg-forest-emerald/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-harvest disabled:cursor-not-allowed disabled:opacity-40">
+                        <span class="sr-only">Flyer berikutnya</span>
+                        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 6l6 6-6 6" /></svg>
+                    </button>
                 </div>
                 @endif
-
-                <a href="{{ route('data-kinerja.capaian-kinerja') }}" class="mt-6 inline-flex min-h-11 items-center rounded-md text-sm font-semibold text-forest-emerald underline decoration-harvest underline-offset-4 hover:text-forest-deep focus:outline-none focus-visible:ring-2 focus-visible:ring-harvest">
-                    Lihat semua capaian kinerja
-                </a>
             </div>
 
-            <div class="min-w-0 lg:col-span-8">
-                @if ($productionIndicators->isNotEmpty())
-                <div class="overflow-x-auto rounded-lg border border-slate-200">
-                    <table class="w-full min-w-[34rem] text-left text-sm">
-                        <caption class="sr-only">Target, realisasi, dan capaian indikator produksi tahun 2025</caption>
-                        <thead class="bg-slate-100 text-charcoal">
-                            <tr>
-                                <th scope="col" class="px-4 py-3 font-semibold">Indikator</th>
-                                <th scope="col" class="px-4 py-3 text-right font-semibold">Target</th>
-                                <th scope="col" class="px-4 py-3 text-right font-semibold">Realisasi</th>
-                                <th scope="col" class="px-4 py-3 text-right font-semibold">Capaian</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-slate-200 bg-white">
-                            @foreach ($productionIndicators as $row)
-                            <tr>
-                                <th scope="row" class="px-4 py-3 font-medium text-charcoal">{{ $row['indicator'] }}</th>
-                                <td class="px-4 py-3 text-right tabular-nums text-muted">{{ $row['target'] }}</td>
-                                <td class="px-4 py-3 text-right tabular-nums text-charcoal">{{ $row['realization'] }}</td>
-                                <td class="px-4 py-3 text-right tabular-nums">
-                                    @if ($belowTarget($row['achievement']))
-                                    <span class="inline-flex flex-wrap items-center justify-end gap-2">
-                                        <span class="rounded-md bg-amber-100 px-1.5 py-0.5 text-xs font-semibold text-amber-700">Di bawah target</span>
-                                        <span class="font-semibold text-amber-700">{{ $row['achievement'] }}</span>
-                                    </span>
-                                    @else
-                                    <span class="font-semibold text-forest-emerald">{{ $row['achievement'] }}</span>
-                                    @endif
-                                </td>
-                            </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
-                @else
-                <p class="rounded-lg border border-dashed border-slate-300 bg-sand p-6 text-sm text-muted">
-                    Data capaian indikator produksi belum tersedia.
-                </p>
-                @endif
-            </div>
-        </div>
-    </section>
-
-    <section id="program-prioritas" aria-labelledby="program-prioritas-title" class="bg-sand py-12 sm:py-14">
-        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
-                <div class="max-w-2xl">
-                    <h2 id="program-prioritas-title" data-animate="word-reveal" class="text-2xl font-bold text-charcoal sm:text-3xl">Program prioritas 2025</h2>
-                    <p class="mt-2 text-muted">Kegiatan utama DKPP sepanjang 2025, dirangkum dari LPPD Kota Jayapura.</p>
-                </div>
-                <a href="{{ route('publikasi.berita.index') }}" class="inline-flex min-h-11 items-center rounded-md text-sm font-semibold text-forest-emerald underline decoration-harvest underline-offset-4 hover:text-forest-deep focus:outline-none focus-visible:ring-2 focus-visible:ring-harvest">
-                    Lihat semua program
-                </a>
-            </div>
-
-            @if (filled($programs))
-            <ul class="mt-6 grid border-t border-slate-200 md:grid-cols-2 md:gap-x-12">
-                @foreach ($programs as $program)
-                <li class="border-b border-slate-200 py-5">
-                    <p class="text-sm font-semibold text-leaf">{{ $program['category'] }}</p>
-                    <h3 class="mt-1 text-lg font-bold leading-snug text-charcoal">
-                        <a href="{{ route('publikasi.berita.show', ['slug' => $program['slug']]) }}" class="hover:text-forest-emerald hover:underline hover:decoration-harvest hover:underline-offset-4 focus:outline-none focus-visible:underline focus-visible:decoration-harvest">
-                            {{ $program['title'] }}
-                        </a>
-                    </h3>
-                    <p class="mt-1 text-sm leading-6 text-muted">{{ $program['summary'] }}</p>
+            @if ($flyers->isNotEmpty())
+            {{-- Satu deret dengan tinggi sama; lebar tiap flyer mengikuti rasio aslinya (landscape lebih lebar), tidak dipotong. --}}
+            <ul id="flyer-track" data-flyer-track class="mt-6 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-3 sm:gap-5">
+                @foreach ($flyers as $flyer)
+                @php
+                $flyerImage = $flyer->getFirstMedia(\App\Models\Flyer::IMAGE_COLLECTION);
+                $flyerSize = $flyer->imageDimensions();
+                $flyerIsLandscape = $flyer->isLandscape();
+                @endphp
+                @continue(! $flyerImage)
+                <li data-flyer-orientation="{{ $flyerIsLandscape ? 'landscape' : 'portrait' }}" class="shrink-0 snap-start">
+                    {{-- Hanya gambar: klik membuka tautan flyer, atau gambar ukuran penuh bila tanpa tautan. --}}
+                    <a
+                        href="{{ $flyer->link ?: $flyerImage->getUrl() }}"
+                        target="_blank"
+                        rel="noopener"
+                        class="block overflow-hidden rounded-lg border border-slate-200 bg-slate-100 transition hover:border-forest-emerald/40 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-harvest focus-visible:ring-offset-2"
+                    >
+                        <img
+                            src="{{ $flyerImage->getUrl('preview') }}"
+                            alt="{{ $flyer->altText() }}"
+                            class="block h-72 w-auto max-w-[85vw] object-contain sm:h-80 lg:h-96"
+                            @if ($flyerSize) width="{{ $flyerSize['width'] }}" height="{{ $flyerSize['height'] }}" @endif
+                            loading="lazy"
+                        >
+                        <span class="sr-only">(membuka tab baru)</span>
+                    </a>
                 </li>
                 @endforeach
             </ul>
             @else
-            <p class="mt-6 rounded-lg border border-dashed border-slate-300 bg-white p-6 text-sm text-muted">Ringkasan program prioritas belum tersedia.</p>
+            <div class="mt-6 rounded-lg border border-dashed border-slate-300 bg-sand p-6">
+                <p class="font-semibold text-charcoal">Belum ada flyer yang diterbitkan.</p>
+                <p class="mt-1 text-sm text-muted">Flyer yang diunggah admin akan tampil di sini.</p>
+            </div>
             @endif
         </div>
     </section>

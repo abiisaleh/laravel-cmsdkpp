@@ -29,6 +29,10 @@ class DatabaseSeeder extends Seeder
             PostCategorySeeder::class,
             PostSeeder::class,
         ]);
+        $this->call(OrganizationSeeder::class);
         $this->call(PortalContentSeeder::class);
+        $this->call(DocumentSeeder::class);
+        $this->call(RegulationSeeder::class);
+        $this->call(FlyerSeeder::class);
     }
 }

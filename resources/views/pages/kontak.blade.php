@@ -65,11 +65,11 @@
             <div data-animate="card" class="overflow-hidden border border-forest-emerald/10 bg-white">
                 <div class="border-b border-forest-emerald/10 p-5">
                     <h2 data-animate="word-reveal" class="font-bold text-forest-emerald">Peta lokasi kantor</h2>
-                    <p class="mt-2 text-xs leading-5 text-charcoal/55">Pencarian peta menggunakan nama instansi; mohon konfirmasi alamat sebelum berkunjung.</p>
+                    <p class="mt-2 text-xs leading-5 text-charcoal/55">Gedung Otonom Kantor Walikota Jayapura, Entrop. <a href="https://maps.app.goo.gl/Sog9dDa9LcP3Ux8F9" target="_blank" rel="noopener" class="font-semibold text-forest-emerald underline decoration-harvest underline-offset-4">Buka di Google Maps</a></p>
                 </div>
                 <iframe
-                    title="Pencarian peta Dinas Ketahanan Pangan dan Pertanian Kota Jayapura"
-                    src="https://www.google.com/maps?q=Dinas+Ketahanan+Pangan+dan+Pertanian+Kota+Jayapura&output=embed"
+                    title="Peta lokasi Gedung Otonom Kantor Walikota Jayapura"
+                    src="https://www.google.com/maps?q=-2.5620371,140.6919328&z=17&output=embed"
                     class="h-80 w-full border-0"
                     loading="lazy"
                     referrerpolicy="no-referrer-when-downgrade"></iframe>
