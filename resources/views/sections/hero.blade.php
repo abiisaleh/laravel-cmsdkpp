@@ -1,9 +1,25 @@
+@php
+    // Foto latar banner; berganti otomatis (lihat initializeHeroBackground di app.js). Tambah foto cukup di daftar ini.
+    $heroBackgrounds = [
+        'images/hero-background.jfif',
+        'images/hero-jembatan-merah.jpg',
+    ];
+@endphp
 <section
     id="beranda"
     aria-labelledby="hero-title"
-    class="relative overflow-hidden bg-cover bg-center bg-no-repeat text-white"
-    style="background-image: url('{{ asset('images/hero-background.jfif') }}')"
+    class="relative overflow-hidden bg-forest-deep text-white"
 >
+    <div aria-hidden="true" data-hero-backgrounds class="absolute inset-0">
+        @foreach ($heroBackgrounds as $background)
+        <div
+            data-hero-background
+            @if ($loop->first) data-active @endif
+            class="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-0 transition-opacity duration-[1500ms] ease-in-out data-[active]:opacity-100 motion-reduce:transition-none"
+            style="background-image: url('{{ asset($background) }}')"
+        ></div>
+        @endforeach
+    </div>
     <div aria-hidden="true" class="absolute inset-0 bg-gradient-to-r from-[#0F3D2E]/90 via-[#0F3D2E]/85 to-[#0F3D2E]/75"></div>
     <div class="relative z-10 mx-auto grid max-w-7xl items-center gap-12 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-[1.15fr_0.85fr] lg:px-8 lg:py-24">
         <div class="max-w-3xl">

@@ -4,7 +4,9 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LayananPublikController;
 use App\Http\Controllers\PetaSebaranController;
 use App\Http\Controllers\PortalPageController;
+use App\Http\Controllers\RegulationController;
 use App\Http\Middleware\AppendPortalSharedData;
+use App\Models\Regulation;
 use Illuminate\Support\Facades\Route;
 
 // Semua halaman publik menerima data bersama portal (`navbar` dan `footer`), lihat docs/PANDUAN-FRONTEND-ROUTE-DINAMIS.md.
@@ -61,6 +63,9 @@ Route::middleware(AppendPortalSharedData::class)->group(function (): void {
     Route::redirect('/publikasi-ppid', '/publikasi-ppid/dokumen')->name('publikasi.index');
     Route::prefix('publikasi-ppid')->name('publikasi.')->group(function () {
         Route::get('/dokumen', [PortalPageController::class, 'documents'])->name('dokumen');
+        Route::get('/dokumen/{category}', [PortalPageController::class, 'documents'])
+            ->where('category', '[A-Za-z0-9-]+')
+            ->name('dokumen.kategori');
         Route::get('/berita', [PortalPageController::class, 'newsIndex'])->name('berita.index');
         Route::permanentRedirect('/galeri', '/galeri');
         // Berita CMS dialihkan ke /post/{slug}; slug program LPPD tetap dirender di sini.
@@ -68,6 +73,11 @@ Route::middleware(AppendPortalSharedData::class)->group(function (): void {
             ->where('slug', '[A-Za-z0-9-]+')
             ->name('berita.show');
     });
+
+    Route::redirect('/regulasi', '/regulasi/undang-undang')->name('regulasi.index');
+    Route::get('/regulasi/{category}', RegulationController::class)
+        ->whereIn('category', array_keys(Regulation::CATEGORIES))
+        ->name('regulasi.show');
 
     Route::get('/galeri', [PortalPageController::class, 'gallery'])->name('galeri');
 

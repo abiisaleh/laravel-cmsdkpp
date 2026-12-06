@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\DocumentCategory;
 use App\Models\Page;
 use App\Models\PostCategory;
 use App\Settings\GeneralSetting;
@@ -41,8 +42,25 @@ class PortalSharedData
             }
         }
 
+        // Submenu Dokumen: jenis tingkat atas, urut sesuai urutan dibuat. Jenis yang punya anak
+        // (mis. Perencanaan) tampil sebagai grup dropdown berisi `children`.
+        $documentCategories = DocumentCategory::query()
+            ->topLevel()
+            ->with('children:id,parent_id,name,slug')
+            ->orderBy('id')
+            ->get(['id', 'name', 'slug'])
+            ->map(fn (DocumentCategory $category) => [
+                'name' => $category->name,
+                'slug' => $category->slug,
+                'children' => $category->children
+                    ->map(fn (DocumentCategory $child) => ['name' => $child->name, 'slug' => $child->slug])
+                    ->all(),
+            ])
+            ->all();
+
         return [
             'navbar' => $navbar,
+            'documentCategories' => $documentCategories,
             'footer' => app(GeneralSetting::class)->toArray(),
         ];
     }

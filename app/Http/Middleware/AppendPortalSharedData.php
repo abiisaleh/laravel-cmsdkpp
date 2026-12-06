@@ -25,11 +25,12 @@ class AppendPortalSharedData
         } catch (Throwable $exception) {
             // Halaman tetap tampil dengan menu dan footer bawaan bila data CMS gagal dibaca.
             report($exception);
-            $shared = ['navbar' => [], 'footer' => []];
+            $shared = ['navbar' => [], 'documentCategories' => [], 'footer' => []];
         }
 
         View::share([
             'navbar' => $shared['navbar'],
+            'documentCategories' => $shared['documentCategories'] ?? [],
             'footer' => $shared['footer'],
             'site' => SiteSettings::fromArray($shared['footer']),
         ]);
