@@ -3,8 +3,6 @@
 namespace Database\Seeders;
 
 use App\Http\Controllers\PortalPageController;
-use App\Models\Document;
-use App\Models\DocumentCategory;
 use App\Models\Page;
 use App\Models\PageCategory;
 use App\Models\Post;
@@ -100,62 +98,6 @@ class PortalContentSeeder extends Seeder
                 );
             }
 
-            $documentCategories = [
-                'perencanaan-dan-kinerja' => 'Perencanaan & Kinerja',
-                'laporan' => 'Laporan',
-            ];
-            $documentCategoryIds = [];
-
-            foreach ($documentCategories as $slug => $name) {
-                $documentCategoryIds[$slug] = DocumentCategory::query()->updateOrCreate(
-                    ['slug' => $slug],
-                    ['name' => $name],
-                )->id;
-            }
-
-            $documents = [
-                [
-                    'title' => 'Renstra DKPP Kota Jayapura',
-                    'year' => '2025',
-                    'category' => 'perencanaan-dan-kinerja',
-                    'slug' => 'renstra-dkpp-kota-jayapura',
-                    'description' => 'Rencana strategis yang memuat tujuan, sasaran, program, dan indikator kinerja DKPP Kota Jayapura.',
-                ],
-                [
-                    'title' => 'LPPD Tahun 2025',
-                    'year' => '2025',
-                    'category' => 'laporan',
-                    'slug' => 'lppd-tahun-2025',
-                    'description' => 'Laporan penyelenggaraan pemerintahan daerah urusan pangan dan pertanian Tahun 2025.',
-                ],
-                [
-                    'title' => 'LAKIP DKPP Kota Jayapura Tahun 2025',
-                    'year' => '2025',
-                    'category' => 'laporan',
-                    'slug' => 'lakip-dkpp-kota-jayapura-2025',
-                    'description' => 'Laporan akuntabilitas kinerja instansi pemerintah DKPP Kota Jayapura Tahun 2025.',
-                ],
-            ];
-
-            foreach ($documents as $data) {
-                $document = Document::query()->updateOrCreate(
-                    ['title' => $data['title']],
-                    [
-                        'year' => $data['year'],
-                        'description' => $data['description'],
-                        'document_category_id' => $documentCategoryIds[$data['category']],
-                        'published_at' => now()->toDateString(),
-                    ],
-                );
-
-                if (! $document->getFirstMedia('document-files')) {
-                    $document
-                        ->addMediaFromString($this->makePdf($data['title']))
-                        ->usingFileName($data['slug'].'.pdf')
-                        ->toMediaCollection('document-files');
-                }
-            }
-
             $postCategories = [
                 'berita-dinas' => 'Berita Dinas',
                 'program-pangan' => 'Program Pangan',
@@ -249,37 +191,5 @@ class PortalContentSeeder extends Seeder
         }
 
         return $contents;
-    }
-
-    private function makePdf(string $title): string
-    {
-        $text = str_replace(['\\', '(', ')'], ['\\\\', '\\(', '\\)'], $title);
-        $stream = "BT\n/F1 18 Tf\n72 720 Td\n({$text}) Tj\n0 -28 Td\n/F1 11 Tf\n(Konten contoh publikasi DKPP Kota Jayapura.) Tj\nET";
-        $objects = [
-            '<< /Type /Catalog /Pages 2 0 R >>',
-            '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-            '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>',
-            '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
-            '<< /Length '.strlen($stream)." >>\nstream\n{$stream}\nendstream",
-        ];
-
-        $pdf = "%PDF-1.4\n";
-        $offsets = [0];
-
-        foreach ($objects as $index => $object) {
-            $offsets[] = strlen($pdf);
-            $pdf .= ($index + 1)." 0 obj\n{$object}\nendobj\n";
-        }
-
-        $xrefOffset = strlen($pdf);
-        $pdf .= "xref\n0 ".(count($objects) + 1)."\n0000000000 65535 f \n";
-
-        foreach (array_slice($offsets, 1) as $offset) {
-            $pdf .= sprintf("%010d 00000 n \n", $offset);
-        }
-
-        return $pdf
-            ."trailer\n<< /Size ".(count($objects) + 1)." /Root 1 0 R >>\n"
-            ."startxref\n{$xrefOffset}\n%%EOF\n";
     }
 }

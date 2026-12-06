@@ -53,15 +53,6 @@
                     </footer>
                 </div>
             </article>
-
-            <nav aria-label="Informasi layanan terkait" class="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-                <a href="{{ route('layanan.standar') }}" class="inline-flex min-h-11 items-center rounded-md border border-forest-emerald bg-white px-4 text-sm font-semibold text-forest-emerald hover:bg-forest-emerald/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-harvest">
-                    Lihat standar pelayanan
-                </a>
-                <a href="{{ route('layanan.pengajuan') }}" class="inline-flex min-h-11 items-center rounded-md bg-forest-emerald px-4 text-sm font-semibold text-white hover:bg-forest-deep focus:outline-none focus-visible:ring-2 focus-visible:ring-harvest">
-                    Ajukan layanan daring
-                </a>
-            </nav>
         </div>
     </section>
 @endsection

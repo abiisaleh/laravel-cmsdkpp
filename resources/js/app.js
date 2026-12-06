@@ -1,6 +1,25 @@
 let activeDropdown = null;
 
+function setSubmenuExpanded(button, expanded) {
+    const submenu = document.getElementById(button.getAttribute('aria-controls'));
+
+    button.setAttribute('aria-expanded', String(expanded));
+
+    if (submenu) {
+        submenu.hidden = !expanded;
+    }
+}
+
+// Submenu (mis. Dokumen PPID > jenis dokumen) dibuka di tempat; ditutup lagi tiap dropdown berganti.
+function collapseSubmenus() {
+    document.querySelectorAll('[data-submenu-toggle]').forEach((button) => setSubmenuExpanded(button, false));
+}
+
 function setActiveDropdown(dropdownId) {
+    if (dropdownId !== activeDropdown) {
+        collapseSubmenus();
+    }
+
     activeDropdown = dropdownId;
 
     document.querySelectorAll('[data-dropdown-toggle]').forEach((button) => {
@@ -97,6 +116,12 @@ function initializeNavigation() {
         });
     });
 
+    navigation.querySelectorAll('[data-submenu-toggle]').forEach((button) => {
+        button.addEventListener('click', () => {
+            setSubmenuExpanded(button, button.getAttribute('aria-expanded') !== 'true');
+        });
+    });
+
     menuButton.addEventListener('click', () => {
         const isExpanded = menuButton.getAttribute('aria-expanded') === 'true';
 
@@ -161,7 +186,10 @@ function initializeNavigation() {
             }
 
             const panel = document.getElementById(dropdownButton.getAttribute('aria-controls'));
-            const links = panel ? Array.from(panel.querySelectorAll('a')) : [];
+            // Hanya item yang terlihat: isi submenu yang tertutup dilewati.
+            const links = panel
+                ? Array.from(panel.querySelectorAll('a, [data-submenu-toggle]')).filter((item) => item.getClientRects().length > 0)
+                : [];
 
             if (target.matches('[data-dropdown-toggle]')) {
                 setActiveDropdown(dropdownButton.dataset.dropdownToggle);
@@ -552,8 +580,66 @@ function initializeGalleryLightbox() {
     });
 }
 
+// Latar banner beranda: foto berganti dengan efek memudar. Diam bila pengguna memilih kurangi gerakan.
+function initializeHeroBackground() {
+    const slides = Array.from(document.querySelectorAll('[data-hero-background]'));
+
+    if (slides.length < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        return;
+    }
+
+    let current = Math.max(0, slides.findIndex((slide) => slide.hasAttribute('data-active')));
+
+    window.setInterval(() => {
+        // Jangan berganti saat tab tidak terlihat; lanjut ketika pengguna kembali.
+        if (document.hidden) {
+            return;
+        }
+
+        slides[current].removeAttribute('data-active');
+        current = (current + 1) % slides.length;
+        slides[current].setAttribute('data-active', '');
+    }, 7000);
+}
+
+// Deret flyer beranda: tombol geser muncul hanya bila flyer melebihi lebar layar.
+function initializeFlyerStrip() {
+    const track = document.querySelector('[data-flyer-track]');
+    const controls = document.querySelector('[data-flyer-controls]');
+
+    if (!track || !controls) {
+        return;
+    }
+
+    const previous = controls.querySelector('[data-flyer-prev]');
+    const next = controls.querySelector('[data-flyer-next]');
+
+    const update = () => {
+        const overflow = track.scrollWidth - track.clientWidth > 1;
+
+        controls.hidden = !overflow;
+        controls.classList.toggle('hidden', !overflow);
+        previous.disabled = track.scrollLeft <= 1;
+        next.disabled = track.scrollLeft >= track.scrollWidth - track.clientWidth - 1;
+    };
+
+    const scrollByPage = (direction) => {
+        track.scrollBy({ left: direction * track.clientWidth * 0.8, behavior: 'smooth' });
+    };
+
+    previous.addEventListener('click', () => scrollByPage(-1));
+    next.addEventListener('click', () => scrollByPage(1));
+    track.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    // Lebar flyer baru pasti setelah gambar termuat.
+    track.querySelectorAll('img').forEach((image) => image.addEventListener('load', update));
+    update();
+}
+
 function initializePageScripts() {
     initializeNavigation();
+    initializeFlyerStrip();
+    initializeHeroBackground();
     initializeTicketTracking();
     initializeGallerySlideshows();
     initializeGalleryLightbox();
