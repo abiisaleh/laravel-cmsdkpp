@@ -103,3 +103,228 @@
 .fi-sidebar-footer {
     border-color: #1c3330;
 }
+
+.fi-simple-layout:has(.fi-custom-login) {
+    background: #e9ecef;
+    color: #212529;
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 14px;
+}
+
+.fi-simple-layout:has(.fi-custom-login) .fi-simple-main-ctn {
+    padding: 24px;
+}
+
+.fi-simple-layout:has(.fi-custom-login) .fi-simple-main {
+    width: min(100%, 860px);
+    max-width: 860px;
+    min-height: 520px;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid #ced4da;
+    border-radius: 0;
+    background: #ffffff;
+    box-shadow: none;
+}
+
+.fi-custom-login {
+    display: grid;
+    width: 100%;
+    min-height: 520px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.fi-custom-login-aside {
+    display: flex;
+    min-height: 520px;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 48px 40px;
+    border-right: 1px solid #ced4da;
+    background: #1e3a2f;
+    color: #e9ecef;
+}
+
+.fi-custom-login-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.fi-custom-login-seal {
+    display: flex;
+    width: 44px;
+    height: 44px;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    border: 1.5px solid #95b8a5;
+    border-radius: 50%;
+    color: #c7dbcf;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+}
+
+.fi-custom-login-brand-name {
+    color: #c7dbcf;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.2px;
+    line-height: 1.4;
+}
+
+.fi-custom-login-brand-name strong {
+    display: block;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.fi-custom-login-intro h1 {
+    margin-bottom: 12px;
+    color: #ffffff;
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -0.1px;
+    line-height: 1.45;
+}
+
+.fi-custom-login-intro p {
+    max-width: 300px;
+    color: #a9c2b5;
+    font-size: 13px;
+    line-height: 1.65;
+}
+
+.fi-custom-login-aside-footer {
+    padding-top: 16px;
+    border-top: 1px solid #2d4d40;
+    color: #8aa597;
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+.fi-custom-login-content {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 48px 44px;
+}
+
+.fi-custom-login-heading {
+    margin-bottom: 28px;
+}
+
+.fi-custom-login-heading h2 {
+    margin-bottom: 4px;
+    color: #212529;
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.1px;
+}
+
+.fi-custom-login-heading p,
+.fi-custom-login-registration {
+    color: #6c757d;
+    font-size: 12.5px;
+}
+
+.fi-custom-login-registration {
+    margin-top: 8px;
+}
+
+.fi-custom-login-form .fi-fo-field {
+    row-gap: 5px;
+    margin-bottom: 16px;
+}
+
+.fi-custom-login-form .fi-fo-field-label-content {
+    color: #495057;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.fi-custom-login-form .fi-input-wrp {
+    border-radius: 3px;
+    background: #ffffff;
+    box-shadow: 0 0 0 1px #ced4da;
+    transition: box-shadow 0.12s;
+}
+
+.fi-custom-login-form .fi-input-wrp:focus-within {
+    outline: none;
+    box-shadow: 0 0 0 1px #1e3a2f, 0 0 0 3px rgb(30 58 47 / 12%);
+}
+
+.fi-custom-login-form .fi-input-wrp input {
+    padding: 9px 11px;
+    color: #212529;
+    font-family: inherit;
+    font-size: 13.5px;
+}
+
+.fi-custom-login-form .fi-input-wrp input::placeholder {
+    color: #adb5bd;
+}
+
+.fi-custom-login-form .fi-link {
+    color: #1e3a2f;
+    font-weight: 500;
+}
+
+.fi-custom-login-form input[type="checkbox"] {
+    width: 13px;
+    height: 13px;
+    accent-color: #1e3a2f;
+}
+
+.fi-custom-login-form .fi-btn.fi-color-primary {
+    width: 100%;
+    justify-content: center;
+    padding: 10px;
+    border: 1px solid #1e3a2f;
+    border-radius: 3px;
+    background: #1e3a2f;
+    color: #ffffff;
+    font-size: 13.5px;
+    font-weight: 500;
+    transition: background 0.12s;
+}
+
+.fi-custom-login-form .fi-btn.fi-color-primary:hover {
+    background: #16291f;
+}
+
+.fi-custom-login-form .fi-btn.fi-color-primary:active {
+    background: #0f1d16;
+}
+
+.fi-custom-login-footer {
+    margin-top: 22px;
+    padding-top: 16px;
+    border-top: 1px solid #e9ecef;
+    color: #868e96;
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+@media (max-width: 720px) {
+    .fi-simple-layout:has(.fi-custom-login) .fi-simple-main {
+        min-height: 0;
+    }
+
+    .fi-custom-login {
+        display: block;
+        min-height: 0;
+    }
+
+    .fi-custom-login-aside {
+        display: none;
+    }
+
+    .fi-custom-login-content {
+        padding: 36px 28px;
+    }
+}
