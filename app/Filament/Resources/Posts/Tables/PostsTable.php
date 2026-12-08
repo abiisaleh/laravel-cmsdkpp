@@ -24,6 +24,7 @@ class PostsTable
                     ->label('Gambar')
                     ->collection('post-images')
                     ->conversion('thumb')
+                    ->wrap()
                     ->alt(fn (Post $record): string => "Lihat {$record->title}"),
 
                 TextColumn::make('title')

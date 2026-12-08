@@ -13,14 +13,13 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
-use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 
 class OrganizationPositionResource extends Resource
@@ -54,13 +53,15 @@ class OrganizationPositionResource extends Resource
                 Select::make('parent_id')
                     ->label('Jabatan atasan')
                     ->relationship(
-                        'parent',
-                        'title',
-                        modifyQueryUsing: fn (Builder $query, Get $get): Builder => $query
-                            ->where('organization_unit_id', $get('organization_unit_id') ?? 0),
+                        name: 'parent',
+                        titleAttribute: 'title', // Pastikan 'title' adalah nama kolom jabatan di database (atau ganti 'name' jika berbeda)
                         ignoreRecord: true,
                     )
-                    ->searchable()
+                    ->getOptionLabelFromRecordUsing(fn (Model $record): string => $record->official_name
+                            ? "{$record->title} ({$record->official_name})"
+                            : $record->title
+                    )
+                    ->searchable(['title', 'official_name'])
                     ->preload()
                     ->placeholder('Tidak ada jabatan atasan'),
                 TextInput::make('title')
@@ -85,45 +86,44 @@ class OrganizationPositionResource extends Resource
                 Toggle::make('is_unit_head')
                     ->label('Kepala unit')
                     ->default(false),
-                TextInput::make('sort_order')
-                    ->label('Urutan')
-                    ->numeric()
-                    ->default(0)
-                    ->minValue(0)
-                    ->maxValue(65535)
-                    ->required(),
             ]);
     }
 
     public static function table(Table $table): Table
     {
         return $table
+            ->reorderable('sort_order')
             ->columns([
                 TextColumn::make('title')
                     ->label('Jabatan')
+                    ->wrap()
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('name')
                     ->label('Nama pejabat')
+                    ->wrap()
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('unit.name')
                     ->label('Unit organisasi')
                     ->searchable()
+                    ->toggleable()
+                    ->toggledHiddenByDefault()
                     ->sortable(),
                 TextColumn::make('parent.title')
                     ->label('Jabatan atasan')
                     ->searchable()
+                    ->toggleable()
+                    ->toggledHiddenByDefault()
                     ->sortable(),
                 TextColumn::make('nip')
                     ->label('NIP')
                     ->searchable(),
                 IconColumn::make('is_unit_head')
+                    ->toggleable()
+                    ->toggledHiddenByDefault()
                     ->label('Kepala unit')
                     ->boolean(),
-                TextColumn::make('sort_order')
-                    ->label('Urutan')
-                    ->sortable(),
             ])
             ->defaultSort('sort_order')
             ->recordActions([

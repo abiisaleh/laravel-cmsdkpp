@@ -6,16 +6,15 @@ use App\Filament\Resources\PetaSebarans\RelationManagers\CitySummariesRelationMa
 use App\Filament\Resources\PetaSebarans\RelationManagers\DistrictsRelationManager;
 use App\Filament\Resources\PetaSebarans\RelationManagers\HighlightsRelationManager;
 use App\Filament\Resources\PetaSebarans\RelationManagers\ProductionsRelationManager;
+use App\Filament\Widgets\PetaSebaranMapWidget;
 use App\Models\PetaSebaran;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Livewire;
-use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
-use UnitEnum;
 
 class PetaSebaranPage extends Page
 {
@@ -29,9 +28,14 @@ class PetaSebaranPage extends Page
 
     protected static ?string $title = 'Peta Sebaran';
 
+    protected ?string $subheading = 'Kelola data wilayah kecamatan, capaian produksi, sorotan komoditas, dan ringkasan kota.';
+
     public function content(Schema $schema): Schema
     {
-        $petaSebaran = PetaSebaran::query()->findOrFail(1);
+        $petaSebaran = PetaSebaran::query()
+            ->withCount(['districts', 'productions', 'highlights', 'citySummaries'])
+            ->findOrFail(1);
+
         $relationManagerData = [
             'ownerRecord' => $petaSebaran,
             'pageClass' => static::class,
@@ -39,32 +43,46 @@ class PetaSebaranPage extends Page
 
         return $schema
             ->components([
-                Section::make($petaSebaran->title)
-                    ->schema([
-                        Tabs::make('Data peta sebaran')
-                            ->tabs([
-                                Tab::make('Kecamatan')
-                                    ->schema([
-                                        Livewire::make(DistrictsRelationManager::class, $relationManagerData)
-                                            ->key('peta-sebaran-districts'),
-                                    ]),
-                                Tab::make('Produksi')
-                                    ->schema([
-                                        Livewire::make(ProductionsRelationManager::class, $relationManagerData)
-                                            ->key('peta-sebaran-productions'),
-                                    ]),
-                                Tab::make('Sorotan')
-                                    ->schema([
-                                        Livewire::make(HighlightsRelationManager::class, $relationManagerData)
-                                            ->key('peta-sebaran-highlights'),
-                                    ]),
-                                Tab::make('Ringkasan kota')
-                                    ->schema([
-                                        Livewire::make(CitySummariesRelationManager::class, $relationManagerData)
-                                            ->key('peta-sebaran-city-summaries'),
-                                    ]),
+                Tabs::make('Data peta sebaran')
+                    ->contained(false) // Menghilangkan kotak berlapis agar tampilan lebih bersih
+                    ->persistTabInQueryString() // Menjaga tab aktif tetap tersimpan di URL
+                    ->tabs([
+                        Tab::make('Kecamatan')
+                            ->icon(Heroicon::OutlinedMapPin)
+                            ->badge($petaSebaran->districts_count)
+                            ->schema([
+                                Livewire::make(DistrictsRelationManager::class, $relationManagerData)
+                                    ->key('peta-sebaran-districts'),
+                            ]),
+                        Tab::make('Produksi')
+                            ->icon(Heroicon::OutlinedChartBar)
+                            ->badge($petaSebaran->productions_count)
+                            ->schema([
+                                Livewire::make(ProductionsRelationManager::class, $relationManagerData)
+                                    ->key('peta-sebaran-productions'),
+                            ]),
+                        Tab::make('Sorotan')
+                            ->icon(Heroicon::OutlinedSparkles)
+                            ->badge($petaSebaran->highlights_count)
+                            ->schema([
+                                Livewire::make(HighlightsRelationManager::class, $relationManagerData)
+                                    ->key('peta-sebaran-highlights'),
+                            ]),
+                        Tab::make('Ringkasan Kota')
+                            ->icon(Heroicon::OutlinedBuildingOffice2)
+                            ->badge($petaSebaran->city_summaries_count)
+                            ->schema([
+                                Livewire::make(CitySummariesRelationManager::class, $relationManagerData)
+                                    ->key('peta-sebaran-city-summaries'),
                             ]),
                     ]),
             ]);
+    }
+
+    protected function getHeaderWidgets(): array
+    {
+        return [
+            PetaSebaranMapWidget::class,
+        ];
     }
 }

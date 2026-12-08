@@ -3,7 +3,6 @@
 namespace App\Filament\Resources\PetaSebarans\RelationManagers;
 
 use Afsakar\LeafletMapPicker\LeafletMapPicker;
-use Afsakar\LeafletMapPicker\LeafletMapPickerColumn;
 use App\Models\PetaSebaranDistrict;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\CreateAction;
@@ -67,6 +66,7 @@ class DistrictsRelationManager extends RelationManager
     public function table(Table $table): Table
     {
         return $table
+            ->reorderable('sort_order')
             ->recordTitleAttribute('name')
             ->modifyQueryUsing(fn (Builder $query): Builder => $query->withCount(['productions', 'highlights']))
             ->columns([
@@ -77,9 +77,6 @@ class DistrictsRelationManager extends RelationManager
                 TextColumn::make('slug')
                     ->label('Slug')
                     ->searchable(),
-                LeafletMapPickerColumn::make('coordinates')
-                    ->label('Lokasi')
-                    ->height('150px'),
                 TextColumn::make('productions_count')
                     ->label('Produksi')
                     ->numeric(),

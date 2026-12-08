@@ -85,6 +85,7 @@ class Settings extends SettingsPage
                     ->columnSpanFull()
                     ->schema([
                         Repeater::make('links')
+                            ->hiddenLabel()
                             ->table([
                                 TableColumn::make('label')->hiddenHeaderLabel(),
                                 TableColumn::make('url')->hiddenHeaderLabel(),

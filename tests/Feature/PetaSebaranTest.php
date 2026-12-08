@@ -5,7 +5,9 @@ use App\Filament\Resources\PetaSebarans\RelationManagers\CitySummariesRelationMa
 use App\Filament\Resources\PetaSebarans\RelationManagers\DistrictsRelationManager;
 use App\Filament\Resources\PetaSebarans\RelationManagers\HighlightsRelationManager;
 use App\Filament\Resources\PetaSebarans\RelationManagers\ProductionsRelationManager;
+use App\Filament\Widgets\PetaSebaranMapWidget;
 use App\Models\PetaSebaran;
+use App\Models\PetaSebaranDistrict;
 use App\Models\User;
 use Database\Seeders\PetaSebaranSeeder;
 use Filament\Actions\CreateAction;
@@ -41,16 +43,30 @@ test('renders map data from the saved dataset', function () {
         ->assertSee('2.500 Ha');
 });
 
+test('renders coordinates saved from the district editor', function () {
+    $this->seed(PetaSebaranSeeder::class);
+    $district = PetaSebaranDistrict::query()->firstOrFail();
+    $district->update(['coordinates' => ['lat' => -2.5, 'lng' => 140.6]]);
+
+    Livewire::test(PetaSebaranMapWidget::class)
+        ->assertSee('-2.5', false)
+        ->assertSee('140.6', false);
+});
+
 test('renders the Peta Sebaran custom page and its related CRUD tables for an authenticated administrator', function () {
     $this->seed(PetaSebaranSeeder::class);
     config(['app.env' => 'local']);
     $this->actingAs(User::factory()->create());
     Filament::setCurrentPanel(Filament::getPanel('admin'));
-    $petaSebaran = PetaSebaran::query()->findOrFail(1);
 
     $this->get(route('filament.admin.pages.peta-sebaran'))
         ->assertOk()
-        ->assertSee($petaSebaran->title);
+        ->assertSee('Peta Sebaran');
+
+    Livewire::test(PetaSebaranMapWidget::class)
+        ->assertSee('-2.6186', false)
+        ->assertSee('140.8242', false)
+        ->assertSee('#0F3D2E', false);
 
     Livewire::test(PetaSebaranPage::class)
         ->assertOk()
