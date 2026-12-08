@@ -6,7 +6,7 @@ return new class extends SettingsMigration
 {
     public function up(): void
     {
-        $this->migrator->add('general.logo', null);
+        $this->migrator->add('general.flayer', null);
         $this->migrator->add('general.address', 'Jl. Sentani Kotaraja, Vim, Kec. Abepura, Kota Jayapura, Papua 99225');
         $this->migrator->add('general.phone', '215251234');
         $this->migrator->add('general.email', 'info@dkpp.go.id');

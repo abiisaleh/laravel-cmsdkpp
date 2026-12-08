@@ -28,11 +28,12 @@ class DatabaseSeeder extends Seeder
             DocumentCategorySeeder::class,
             PostCategorySeeder::class,
             PostSeeder::class,
+            PortalContentSeeder::class,
         ]);
         $this->call(OrganizationSeeder::class);
-        $this->call(PortalContentSeeder::class);
         $this->call(DocumentSeeder::class);
         $this->call(RegulationSeeder::class);
         $this->call(FlyerSeeder::class);
+        $this->call(PetaSebaranSeeder::class);
     }
 }

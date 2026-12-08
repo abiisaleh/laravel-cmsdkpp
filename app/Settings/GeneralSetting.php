@@ -6,7 +6,7 @@ use Spatie\LaravelSettings\Settings;
 
 class GeneralSetting extends Settings
 {
-    public ?string $logo;
+    public ?string $flayer;
 
     public string $address;
 

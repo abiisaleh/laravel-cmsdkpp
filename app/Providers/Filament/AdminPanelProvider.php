@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Auth\Login;
 use Filament\Enums\UserMenuPosition;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -9,7 +10,6 @@ use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Panel;
 use Filament\PanelProvider;
-use Filament\Support\Colors\Color;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -26,11 +26,24 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('admin')
-            ->login()
+            ->login(Login::class)
             ->passwordReset()
             ->colors([
-                'primary' => Color::Green,
+                'primary' => [
+                    50 => '#eef5f1',
+                    100 => '#d6e6dd',
+                    200 => '#adcbbd',
+                    300 => '#7eab96',
+                    400 => '#4e866d',
+                    500 => '#05130c', // Warna utama tombol
+                    600 => '#05130c', // Warna utama tombol & aksen
+                    700 => '#040f0a',
+                    800 => '#030b07',
+                    900 => '#020805',
+                    950 => '#010403',
+                ],
             ])
+            ->font('lora')
             ->sidebarCollapsibleOnDesktop()
             ->viteTheme('resources/css/filament/admin/theme.css')
             ->darkMode(false)
@@ -38,7 +51,7 @@ class AdminPanelProvider extends PanelProvider
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
             ->topbar(false)
-            ->userMenu(position: UserMenuPosition::Sidebar) 
+            ->userMenu(position: UserMenuPosition::Sidebar)
             ->profile()
             ->middleware([
                 EncryptCookies::class,
