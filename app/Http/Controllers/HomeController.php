@@ -42,16 +42,6 @@ class HomeController extends Controller
             ->limit(3)
             ->get();
 
-<<<<<<< HEAD
-=======
-        // Flyer beranda (tabel `flyers`); sementara berisi data dummy dari FlyerSeeder sampai admin menginputnya.
-        $setting = app(\App\Settings\GeneralSetting::class);
-
-        $flyers = collect($setting->flayer ?? [])
-            ->filter()
-            ->values();
-
->>>>>>> upstream/main
         return view('pages.home', [
             'posts' => $posts,
             'documents' => $documents,
