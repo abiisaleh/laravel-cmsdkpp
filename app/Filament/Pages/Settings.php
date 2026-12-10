@@ -55,16 +55,6 @@ class Settings extends SettingsPage
                                     ->email(),
                             ]),
                     ]),
-                Section::make('Flayer')
-                    ->schema([
-                        FileUpload::make('gambar')
-                            ->image()
-                            ->disk('public')
-                            ->directory('settings')
-                            ->visibility('public')
-                            ->imageEditor()
-                            ->required(),
-                    ]),
                 Section::make('Waktu Operasional')
                     ->columns(2)
                     ->schema([

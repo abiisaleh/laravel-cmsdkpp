@@ -227,10 +227,6 @@ class OrganizationSeeder extends Seeder
             ];
 
             foreach ($positions as $index => $position) {
-                $position['foto'] ??= null;
-                $avatarGender = $position['name'] === null
-                    ? null
-                    : ($avatarGenders[$position['slug']] ?? throw new \LogicException("Missing avatar gender for [{$position['slug']}]."));
                 $parentId = $position['parent']
                     ? OrganizationPosition::query()->where('slug', $position['parent'])->firstOrFail()->id
                     : null;
@@ -242,14 +238,9 @@ class OrganizationSeeder extends Seeder
                     'title' => $position['title'],
                     'name' => $position['name'],
                     'nip' => $position['nip'],
-                    'avatar_gender' => $avatarGender,
                     'is_unit_head' => $position['leader'],
                     'sort_order' => $index,
                 ];
-
-                if ($position['foto'] !== null) {
-                    $attributes['foto'] = $position['foto'];
-                }
 
                 OrganizationPosition::query()->updateOrCreate(
                     ['slug' => $position['slug']],

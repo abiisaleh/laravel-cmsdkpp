@@ -1,10 +1,14 @@
 <div class="fi-custom-login">
     <aside class="fi-custom-login-aside">
         <div class="fi-custom-login-brand">
-            <span class="fi-custom-login-seal" aria-hidden="true">DKPP</span>
+            <img 
+                src="{{ asset('images/logo-kota-jayapura.png') }}" 
+                alt="Logo Kota Jayapura" 
+                style="height: 2.75rem; width: 2.75rem; object-fit: contain; flex-shrink: 0;"
+            />
             <div class="fi-custom-login-brand-name">
                 <strong>Dinas Ketahanan Pangan<br>dan Pertanian</strong>
-                <span>Pemerintah Daerah</span>
+                <span>Kota Jayapura</span>
             </div>
         </div>
 
@@ -37,7 +41,7 @@
 
         <footer class="fi-custom-login-footer">
             <p>Jika mengalami kendala akses, hubungi administrator sistem.</p>
-            <p>&copy; {{ now()->year }} Dinas Ketahanan Pangan dan Pertanian.</p>
+            <p>&copy; {{ now()->year }} Dinas Ketahanan Pangan dan Pertanian Kota Jayapura.</p>
         </footer>
     </section>
 </div>

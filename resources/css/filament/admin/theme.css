@@ -2,8 +2,25 @@
 
 @source '../../../../app/Filament/**/*';
 @source '../../../../resources/views/filament/**/*';
+@source '../../../../resources/views/components/**/*';
 
 /* @config 'tailwind.config.js'; */
+
+/* Mengecilkan ikon pin SVG di sebelah teks Selected Location pada LeafletMapPicker */
+
+/* Sembunyikan baris Selected Location tepat di bawah kotak peta Leaflet */
+[wire\:id] .leaflet-container + div,
+[x-data*="leafletMapPicker"] > div:last-child:not(.leaflet-container) {
+    display: none !important;
+}
+
+.fi-fo-field-wrp svg.w-5,
+[x-data*="leafletMapPicker"] svg,
+.leaflet-container + div svg {
+    width: 1.25rem !important;
+    height: 1.25rem !important;
+    flex-shrink: 0;
+}
 
 /* Background Sidebar Gelap */
 .fi-sidebar {
@@ -12,6 +29,9 @@
 }
 
 .fi-sidebar-nav {
+    padding-inline: 0.625rem !important;
+    padding-block: 0.75rem !important;
+    row-gap: 0.75rem !important;
     scrollbar-color: #347b70 transparent;
     scrollbar-width: thin;
 }
@@ -39,6 +59,8 @@
 
 /* Header Logo di Sidebar */
 .fi-sidebar-header {
+    height: 3.5rem !important;
+    padding-inline: 0.75rem !important;
     background-color: #132220 !important;
     border-bottom: 1px solid #1f3532 !important;
 }
@@ -57,9 +79,32 @@
     color: #ffffff !important;
 }
 
-/* Label Grup Menu (Contoh: "Content") */
+/* Compact Sidebar Groups & Items */
+.fi-sidebar-nav-groups {
+    row-gap: 0.75rem !important;
+}
+
+/* Label Grup Menu (Contoh: "Organisasi", "Konten") */
 .fi-sidebar-group-label {
     color: #9ca3af !important;
+    font-size: 0.6875rem !important;
+    line-height: 1rem !important;
+    letter-spacing: 0.03em !important;
+}
+
+.fi-sidebar-group-btn {
+    padding-block: 0.25rem !important;
+    padding-inline: 0.5rem !important;
+}
+
+.fi-sidebar-group-items {
+    row-gap: 0.125rem !important;
+}
+
+.fi-sidebar-item-btn {
+    padding-block: 0.375rem !important;
+    padding-inline: 0.625rem !important;
+    column-gap: 0.5rem !important;
 }
 
 .fi-sidebar-item.fi-active .fi-sidebar-item-label,
@@ -68,9 +113,31 @@
 }
 
 /* Teks & Ikon Menu Biasa */
-.fi-sidebar-item-label,
+.fi-sidebar-item-label {
+    color: #b2b6bb !important;
+    font-size: 0.8125rem !important;
+    line-height: 1.15rem !important;
+}
+
 .fi-sidebar-item-icon {
     color: #b2b6bb !important;
+    width: 1.125rem !important;
+    height: 1.125rem !important;
+}
+
+/* Sub-menu (seperti "Beranda", "Flayer & Pengumuman") */
+.fi-sidebar-sub-group-items {
+    row-gap: 0.125rem !important;
+    padding-top: 0.125rem !important;
+}
+
+.fi-sidebar-sub-group-items .fi-sidebar-item-btn {
+    padding-block: 0.3125rem !important;
+    padding-inline: 0.625rem !important;
+}
+
+.fi-sidebar-sub-group-items .fi-sidebar-item-label {
+    font-size: 0.78125rem !important;
 }
 
 /* Hover pada Menu */
@@ -83,8 +150,6 @@
     background-color: #1d362a !important;
 }
 
-
-
 /* Input Pencarian Global di Sidebar */
 .fi-global-search-field .fi-input-wrp {
     background-color: #1c3330 !important;
@@ -93,17 +158,28 @@
 }
 
 .fi-global-search-field input {
+    padding-block: 0.375rem !important;
+    font-size: 0.8125rem !important;
     color: #ffffff !important;
 }
 
-.fi-user-menu-trigger-text {
-    color: #ffffff !important;
-}
-
+/* Footer & User Menu di Sidebar */
 .fi-sidebar-footer {
+    padding: 0.5rem 0.625rem !important;
     border-color: #1c3330;
 }
 
+.fi-user-menu-trigger {
+    padding-block: 0.375rem !important;
+    padding-inline: 0.5rem !important;
+}
+
+.fi-user-menu-trigger-text {
+    font-size: 0.8125rem !important;
+    color: #ffffff !important;
+}
+
+/* Custom Login Page */
 .fi-simple-layout:has(.fi-custom-login) {
     background: #e9ecef;
     color: #212529;

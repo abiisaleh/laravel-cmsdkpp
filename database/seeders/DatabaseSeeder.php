@@ -23,7 +23,6 @@ class DatabaseSeeder extends Seeder
         ]);
 
         $this->call([
-            PageCategorySeeder::class,
             PageSeeder::class,
             DocumentCategorySeeder::class,
             PostCategorySeeder::class,
@@ -32,8 +31,7 @@ class DatabaseSeeder extends Seeder
         ]);
         $this->call(OrganizationSeeder::class);
         $this->call(DocumentSeeder::class);
-        $this->call(RegulationSeeder::class);
-        $this->call(FlyerSeeder::class);
-        $this->call(PetaSebaranSeeder::class);
+        $this->call(DistrictSeeder::class);
+        $this->call(ProductSeeder::class);
     }
 }

@@ -72,7 +72,7 @@ class PostsTable
                         };
                     }),
             ])
-            ->defaultSort('published_at', 'desc')
+            ->defaultSort('updated_at', 'desc')
             ->recordActions([
                 EditAction::make()->label('Ubah'),
             ])

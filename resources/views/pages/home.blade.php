@@ -55,26 +55,32 @@
             @if ($flyers->isNotEmpty())
             {{-- Satu deret dengan tinggi sama; lebar tiap flyer mengikuti rasio aslinya (landscape lebih lebar), tidak dipotong. --}}
             <ul id="flyer-track" data-flyer-track class="mt-6 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-3 sm:gap-5">
-                @foreach ($flyers as $flyer)
+                @foreach ($flyers as $index => $flyerPath)
                 @php
-                $flyerImage = $flyer->getFirstMedia(\App\Models\Flyer::IMAGE_COLLECTION);
-                $flyerSize = $flyer->imageDimensions();
-                $flyerIsLandscape = $flyer->isLandscape();
+                    $cleanPath = ltrim((string) $flyerPath, '/');
+                    $disk = \Illuminate\Support\Facades\Storage::disk('public');
                 @endphp
-                @continue(! $flyerImage)
+                @continue(blank($cleanPath) || ! $disk->exists($cleanPath))
+                @php
+                    $flyerUrl = $disk->url($cleanPath);
+                    $dimensions = @getimagesize($disk->path($cleanPath));
+                    $width = $dimensions[0] ?? null;
+                    $height = $dimensions[1] ?? null;
+                    $flyerIsLandscape = ($width && $height) ? $width > $height : false;
+                @endphp
                 <li data-flyer-orientation="{{ $flyerIsLandscape ? 'landscape' : 'portrait' }}" class="shrink-0 snap-start">
-                    {{-- Hanya gambar: klik membuka tautan flyer, atau gambar ukuran penuh bila tanpa tautan. --}}
+                    {{-- Klik membuka gambar flyer ukuran penuh di tab baru. --}}
                     <a
-                        href="{{ $flyer->link ?: $flyerImage->getUrl() }}"
+                        href="{{ $flyerUrl }}"
                         target="_blank"
                         rel="noopener"
                         class="block overflow-hidden rounded-lg border border-slate-200 bg-slate-100 transition hover:border-forest-emerald/40 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-harvest focus-visible:ring-offset-2"
                     >
                         <img
-                            src="{{ $flyerImage->getUrl('preview') }}"
-                            alt="{{ $flyer->altText() }}"
+                            src="{{ $flyerUrl }}"
+                            alt="Flyer Pengumuman & Agenda DKPP Kota Jayapura {{ $index + 1 }}"
                             class="block h-72 w-auto max-w-[85vw] object-contain sm:h-80 lg:h-96"
-                            @if ($flyerSize) width="{{ $flyerSize['width'] }}" height="{{ $flyerSize['height'] }}" @endif
+                            @if ($width && $height) width="{{ $width }}" height="{{ $height }}" @endif
                             loading="lazy"
                         >
                         <span class="sr-only">(membuka tab baru)</span>

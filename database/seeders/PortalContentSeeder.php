@@ -45,59 +45,6 @@ class PortalContentSeeder extends Seeder
             ];
             $settings->save();
 
-            $pageCategory = PageCategory::query()->updateOrCreate(
-                ['slug' => 'profile'],
-                ['name' => 'Profile'],
-            );
-
-            $pages = [
-                [
-                    'title' => 'Visi Misi',
-                    'slug' => 'visi-misi',
-                    'content' => '<h2>Visi</h2><p>Terwujudnya ketahanan pangan yang berkelanjutan dan pertanian yang produktif, berdaya saing, serta berpihak kepada masyarakat Kota Jayapura.</p><h2>Misi</h2><ol><li>Memperkuat ketersediaan dan distribusi pangan yang aman dan terjangkau.</li><li>Meningkatkan produktivitas dan nilai tambah pertanian lokal.</li><li>Mengembangkan kapasitas petani, peternak, dan pelaku usaha pangan.</li><li>Mendorong tata kelola pelayanan yang transparan dan akuntabel.</li></ol>',
-                    'seo_title' => 'Visi dan Misi DKPP Kota Jayapura',
-                    'seo_description' => 'Visi dan misi Dinas Ketahanan Pangan dan Pertanian Kota Jayapura.',
-                ],
-                [
-                    'title' => 'Motto Pelayanan',
-                    'slug' => 'motto-pelayanan',
-                    'content' => '<p><strong>“Melayani dengan tulus, membangun pangan dan pertanian untuk kesejahteraan masyarakat.”</strong></p><p>Kami berkomitmen memberikan pelayanan yang ramah, cepat, transparan, dan profesional kepada masyarakat serta seluruh pemangku kepentingan.</p>',
-                    'seo_title' => 'Motto Pelayanan DKPP Kota Jayapura',
-                    'seo_description' => 'Motto dan komitmen pelayanan DKPP Kota Jayapura.',
-                ],
-                [
-                    'title' => 'Tugas & Fungsi',
-                    'slug' => 'tugas-fungsi',
-                    'content' => '<p>Dinas Ketahanan Pangan dan Pertanian Kota Jayapura membantu Wali Kota melaksanakan urusan pemerintahan daerah dan tugas pembantuan di bidang ketahanan pangan dan pertanian.</p><h2>Fungsi</h2><ul><li>Perumusan dan pelaksanaan kebijakan di bidang ketahanan pangan dan pertanian.</li><li>Pengelolaan ketersediaan, distribusi, konsumsi, dan keamanan pangan.</li><li>Pembinaan tanaman pangan, hortikultura, perkebunan, peternakan, serta kesehatan hewan.</li><li>Pengelolaan prasarana, sarana, penyuluhan, evaluasi, dan pelaporan.</li></ul>',
-                    'seo_title' => 'Tugas dan Fungsi DKPP Kota Jayapura',
-                    'seo_description' => 'Tugas dan fungsi Dinas Ketahanan Pangan dan Pertanian Kota Jayapura.',
-                ],
-            ];
-
-            // Maklumat Pelayanan tampil di /layanan-publik/maklumat-pelayanan, bukan di menu Profil.
-            Page::query()->updateOrCreate(
-                ['slug' => 'maklumat-pelayanan'],
-                [
-                    'title' => 'Maklumat Pelayanan',
-                    'content' => PortalPageController::SERVICE_CHARTER_CONTENT,
-                    'page_category_id' => null,
-                    'published_at' => now()->toDateString(),
-                    'seo_title' => 'Maklumat Pelayanan DKPP Kota Jayapura',
-                    'seo_description' => 'Maklumat Pelayanan Dinas Ketahanan Pangan dan Pertanian Kota Jayapura.',
-                ],
-            );
-
-            foreach ($pages as $page) {
-                Page::query()->updateOrCreate(
-                    ['slug' => $page['slug']],
-                    [
-                        ...$page,
-                        'page_category_id' => $pageCategory->id,
-                        'published_at' => now()->toDateString(),
-                    ],
-                );
-            }
-
             $postCategories = [
                 'berita-dinas' => 'Berita Dinas',
                 'program-pangan' => 'Program Pangan',
