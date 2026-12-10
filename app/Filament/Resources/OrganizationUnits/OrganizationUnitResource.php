@@ -14,6 +14,7 @@ use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -37,33 +38,48 @@ class OrganizationUnitResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'name';
 
+    public static function getJenisOptions(): array
+    {
+        return [
+            'root' => 'Induk / Utama',
+            'functional' => 'Kelompok Jabatan Fungsional',
+            'secretariat' => 'Sekretariat',
+            'field' => 'Bidang',
+            'uptd' => 'UPTD',
+        ];
+    }
+
     public static function form(Schema $schema): Schema
     {
         return $schema
             ->components([
-                Select::make('parent_id')
-                    ->label('Unit induk')
-                    ->relationship('parent', 'name', ignoreRecord: true)
-                    ->searchable()
-                    ->preload()
-                    ->placeholder('Tidak ada unit induk'),
-                TextInput::make('name')
-                    ->label('Nama unit')
-                    ->required()
-                    ->live(onBlur: true)
-                    ->maxLength(255)
-                    ->afterStateUpdated(fn (string $operation, ?string $state, Set $set) => $operation === 'create' ? $set('slug', Str::slug($state ?? '')) : null),
-                TextInput::make('slug')
-                    ->label('Slug')
-                    ->disabled()
-                    ->dehydrated()
-                    ->required()
-                    ->maxLength(255)
-                    ->unique(OrganizationUnit::class, 'slug', ignoreRecord: true),
-                TextInput::make('type')
-                    ->label('Jenis unit')
-                    ->required()
-                    ->maxLength(32),
+                Group::make([
+                    Select::make('parent_id')
+                        ->label('Unit induk')
+                        ->relationship('parent', 'name', ignoreRecord: true)
+                        ->searchable()
+                        ->preload()
+                        ->placeholder('Tidak ada unit induk'),
+                    TextInput::make('name')
+                        ->label('Nama unit')
+                        ->required()
+                        ->live(onBlur: true)
+                        ->maxLength(255)
+                        ->afterStateUpdated(fn (string $operation, ?string $state, Set $set) => $operation === 'create' ? $set('slug', Str::slug($state ?? '')) : null),
+                ]),
+                Group::make([
+                    TextInput::make('slug')
+                        ->label('Slug')
+                        ->disabled()
+                        ->dehydrated()
+                        ->required()
+                        ->maxLength(255)
+                        ->unique(OrganizationUnit::class, 'slug', ignoreRecord: true),
+                    Select::make('type')
+                        ->label('Jenis unit')
+                        ->required()
+                        ->options(self::getJenisOptions()),
+                ]),
                 Textarea::make('summary')
                     ->label('Ringkasan')
                     ->rows(3)
@@ -72,19 +88,14 @@ class OrganizationUnitResource extends Resource
                     ->label('Tugas dan tanggung jawab')
                     ->placeholder('Tambah tugas atau tanggung jawab')
                     ->columnSpanFull(),
-                TextInput::make('sort_order')
-                    ->label('Urutan')
-                    ->numeric()
-                    ->default(0)
-                    ->minValue(0)
-                    ->maxValue(65535)
-                    ->required(),
             ]);
     }
 
     public static function table(Table $table): Table
     {
         return $table
+            ->reorderable('sort_order')
+            ->defaultSort('sort_order')
             ->columns([
                 TextColumn::make('name')
                     ->label('Nama unit')
@@ -94,16 +105,11 @@ class OrganizationUnitResource extends Resource
                     ->label('Jenis')
                     ->badge()
                     ->searchable()
+                    ->formatStateUsing(fn (string $state): string => self::getJenisOptions()[$state] ?? $state)
                     ->sortable(),
                 TextColumn::make('parent.name')
                     ->label('Unit induk')
                     ->searchable()
-                    ->sortable(),
-                TextColumn::make('slug')
-                    ->label('Slug')
-                    ->searchable(),
-                TextColumn::make('sort_order')
-                    ->label('Urutan')
                     ->sortable(),
             ])
             ->defaultSort('sort_order')

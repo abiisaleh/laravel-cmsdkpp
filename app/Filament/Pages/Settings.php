@@ -55,6 +55,7 @@ class Settings extends SettingsPage
                                     ->email(),
                             ]),
                     ]),
+<<<<<<< HEAD
                 Section::make('Flayer')
                     ->schema([
                         FileUpload::make('flayer')
@@ -65,6 +66,8 @@ class Settings extends SettingsPage
                             ->imageEditor()
                             ->required(),
                     ]),
+=======
+>>>>>>> upstream/main
                 Section::make('Waktu Operasional')
                     ->columns(2)
                     ->schema([
@@ -85,6 +88,7 @@ class Settings extends SettingsPage
                     ->columnSpanFull()
                     ->schema([
                         Repeater::make('links')
+                            ->hiddenLabel()
                             ->table([
                                 TableColumn::make('label')->hiddenHeaderLabel(),
                                 TableColumn::make('url')->hiddenHeaderLabel(),

@@ -24,6 +24,7 @@ class PostsTable
                     ->label('Gambar')
                     ->collection('post-images')
                     ->conversion('thumb')
+                    ->wrap()
                     ->alt(fn (Post $record): string => "Lihat {$record->title}"),
 
                 TextColumn::make('title')
@@ -71,7 +72,7 @@ class PostsTable
                         };
                     }),
             ])
-            ->defaultSort('published_at', 'desc')
+            ->defaultSort('updated_at', 'desc')
             ->recordActions([
                 EditAction::make()->label('Ubah'),
             ])

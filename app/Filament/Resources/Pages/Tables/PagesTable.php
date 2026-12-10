@@ -25,11 +25,6 @@ class PagesTable
                     ->sortable()
                     ->weight(FontWeight::Medium),
 
-                TextColumn::make('pageCategory.name')
-                    ->label('Kategori')
-                    ->searchable()
-                    ->sortable(),
-
                 TextColumn::make('status')
                     ->label('Status')
                     ->badge()

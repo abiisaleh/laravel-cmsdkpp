@@ -6,8 +6,24 @@ use Spatie\LaravelSettings\Settings;
 
 class GeneralSetting extends Settings
 {
-    public ?string $flayer;
+    public ?array $flayer = [];
 
+    // Pengaturan Dinamis Beranda
+    public ?string $hero_title = null;
+
+    public ?string $hero_subtitle = null;
+
+    public ?string $mayor_name = null;
+
+    public ?string $mayor_photo = null;
+
+    public ?string $vice_mayor_name = null;
+
+    public ?string $vice_mayor_photo = null;
+
+    public ?array $hero_banners = [];
+
+    // Pengaturan Umum Lainnya
     public string $address;
 
     public string $phone;

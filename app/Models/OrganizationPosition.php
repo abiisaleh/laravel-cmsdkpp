@@ -5,9 +5,15 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Spatie\Image\Enums\Fit;
+use Spatie\MediaLibrary\HasMedia;
+use Spatie\MediaLibrary\InteractsWithMedia;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
-class OrganizationPosition extends Model
+class OrganizationPosition extends Model implements HasMedia
 {
+    use InteractsWithMedia;
+
     protected $fillable = [
         'organization_unit_id',
         'parent_id',
@@ -15,8 +21,6 @@ class OrganizationPosition extends Model
         'title',
         'name',
         'nip',
-        'foto',
-        'avatar_gender',
         'is_unit_head',
         'sort_order',
     ];
@@ -41,5 +45,22 @@ class OrganizationPosition extends Model
     public function children(): HasMany
     {
         return $this->hasMany(self::class, 'parent_id')->orderBy('sort_order');
+    }
+
+    public function registerMediaCollections(): void
+    {
+        $this
+            ->addMediaCollection('photo')
+            ->useDisk('public')
+            ->singleFile()
+            ->acceptsMimeTypes(['image/jpeg', 'image/png', 'image/webp']);
+    }
+
+    public function registerMediaConversions(?Media $media = null): void
+    {
+        $this
+            ->addMediaConversion('thumb')
+            ->fit(Fit::Crop, 200, 200)
+            ->nonQueued();
     }
 }
