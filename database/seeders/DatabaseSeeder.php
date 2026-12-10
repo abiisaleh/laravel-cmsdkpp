@@ -31,12 +31,7 @@ class DatabaseSeeder extends Seeder
         ]);
         $this->call(OrganizationSeeder::class);
         $this->call(DocumentSeeder::class);
-<<<<<<< HEAD
-        $this->call(RegulationSeeder::class);
-        $this->call(PetaSebaranSeeder::class);
-=======
         $this->call(DistrictSeeder::class);
         $this->call(ProductSeeder::class);
->>>>>>> upstream/main
     }
 }
