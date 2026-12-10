@@ -4,7 +4,6 @@ namespace App\Filament\Pages;
 
 use App\Settings\GeneralSetting as SettingsGeneralSetting;
 use BackedEnum;
-use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Repeater\TableColumn;
 use Filament\Forms\Components\Textarea;
@@ -55,19 +54,6 @@ class Settings extends SettingsPage
                                     ->email(),
                             ]),
                     ]),
-<<<<<<< HEAD
-                Section::make('Flayer')
-                    ->schema([
-                        FileUpload::make('flayer')
-                            ->image()
-                            ->disk('public')
-                            ->directory('settings')
-                            ->visibility('public')
-                            ->imageEditor()
-                            ->required(),
-                    ]),
-=======
->>>>>>> upstream/main
                 Section::make('Waktu Operasional')
                     ->columns(2)
                     ->schema([
