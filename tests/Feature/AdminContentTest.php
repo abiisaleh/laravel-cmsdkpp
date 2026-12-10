@@ -328,7 +328,42 @@ test('the homepage shows only the images of published flyers, in admin order', f
         ->assertDontSee('Belum ada flyer yang diterbitkan.');
 });
 
-test('flyers keep their own shape in one equal-height row, nothing is cropped', function () {
+test('flyer uploaded in admin settings shows first on the home page', function () {
+    Storage::fake('public');
+    Storage::disk('public')->putFileAs('settings', UploadedFile::fake()->image('flyer.jpg', 1080, 1350), 'flyer-admin.jpg');
+
+    $settings = app(GeneralSetting::class);
+    $settings->flayer = 'settings/flyer-admin.jpg';
+    $settings->save();
+
+    $table = Flyer::query()->create(['title' => 'Flyer tabel', 'sort_order' => 1, 'published_at' => today()]);
+    $table->addMedia(UploadedFile::fake()->image('lebar.jpg', 1600, 900))->toMediaCollection(Flyer::IMAGE_COLLECTION);
+
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertSeeInOrder([
+            'data-flyer-orientation="portrait"',
+            Storage::disk('public')->url('settings/flyer-admin.jpg'),
+            'width="1080" height="1350"',
+            'data-flyer-orientation="landscape"',
+            'alt="Flyer tabel"',
+        ], false);
+});
+
+test('missing settings flyer file is skipped', function () {
+    Storage::fake('public');
+
+    $settings = app(GeneralSetting::class);
+    $settings->flayer = 'settings/tidak-ada.jpg';
+    $settings->save();
+
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertDontSee('settings/tidak-ada.jpg')
+        ->assertSee('Belum ada flyer yang diterbitkan.');
+});
+
+test('flyers keep their own shape in equal-height rows, nothing is cropped', function () {
     Storage::fake('public');
 
     $landscape = Flyer::query()->create(['title' => null, 'sort_order' => 1, 'published_at' => today()]);
@@ -343,15 +378,17 @@ test('flyers keep their own shape in one equal-height row, nothing is cropped', 
     $response = $this->get(route('home'));
     $flyerSection = Str::between($response->getContent(), 'id="flyer-title"', '</section>');
 
-    expect($flyerSection)->not->toContain('object-cover')->not->toContain('aspect-')->toContain('data-flyer-track');
+    expect($flyerSection)->not->toContain('object-cover')->not->toContain('aspect-video')->toContain('data-flyer-grid');
 
     $response
         ->assertOk()
         ->assertSeeInOrder([
             'data-flyer-orientation="landscape"',
+            'style="--flyer-ratio: 1.7778"',
             'alt="Flyer pengumuman DKPP Kota Jayapura"',
             'width="1600" height="900"',
             'data-flyer-orientation="portrait"',
+            'style="--flyer-ratio: 0.8"',
             'alt="Flyer tegak"',
             'width="1080" height="1350"',
         ], false);

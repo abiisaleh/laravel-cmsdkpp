@@ -602,43 +602,8 @@ function initializeHeroBackground() {
     }, 7000);
 }
 
-// Deret flyer beranda: tombol geser muncul hanya bila flyer melebihi lebar layar.
-function initializeFlyerStrip() {
-    const track = document.querySelector('[data-flyer-track]');
-    const controls = document.querySelector('[data-flyer-controls]');
-
-    if (!track || !controls) {
-        return;
-    }
-
-    const previous = controls.querySelector('[data-flyer-prev]');
-    const next = controls.querySelector('[data-flyer-next]');
-
-    const update = () => {
-        const overflow = track.scrollWidth - track.clientWidth > 1;
-
-        controls.hidden = !overflow;
-        controls.classList.toggle('hidden', !overflow);
-        previous.disabled = track.scrollLeft <= 1;
-        next.disabled = track.scrollLeft >= track.scrollWidth - track.clientWidth - 1;
-    };
-
-    const scrollByPage = (direction) => {
-        track.scrollBy({ left: direction * track.clientWidth * 0.8, behavior: 'smooth' });
-    };
-
-    previous.addEventListener('click', () => scrollByPage(-1));
-    next.addEventListener('click', () => scrollByPage(1));
-    track.addEventListener('scroll', update, { passive: true });
-    window.addEventListener('resize', update);
-    // Lebar flyer baru pasti setelah gambar termuat.
-    track.querySelectorAll('img').forEach((image) => image.addEventListener('load', update));
-    update();
-}
-
 function initializePageScripts() {
     initializeNavigation();
-    initializeFlyerStrip();
     initializeHeroBackground();
     initializeTicketTracking();
     initializeGallerySlideshows();

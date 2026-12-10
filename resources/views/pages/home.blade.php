@@ -37,44 +37,37 @@
                     <h2 id="flyer-title" data-animate="word-reveal" class="text-2xl font-bold text-charcoal sm:text-3xl">Pengumuman &amp; agenda</h2>
                     <p class="mt-2 text-muted">Informasi kegiatan dan layanan DKPP Kota Jayapura yang akan datang.</p>
                 </div>
-                @if ($flyers->isNotEmpty())
-                {{-- Tombol geser hanya dimunculkan JS bila deretan flyer lebih lebar dari layar. --}}
-                <div data-flyer-controls hidden class="hidden shrink-0 gap-2 sm:flex">
-                    <button type="button" data-flyer-prev aria-controls="flyer-track" class="inline-flex h-11 w-11 items-center justify-center rounded-md border border-slate-300 bg-white text-forest-emerald hover:bg-forest-emerald/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-harvest disabled:cursor-not-allowed disabled:opacity-40">
-                        <span class="sr-only">Flyer sebelumnya</span>
-                        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 18l-6-6 6-6" /></svg>
-                    </button>
-                    <button type="button" data-flyer-next aria-controls="flyer-track" class="inline-flex h-11 w-11 items-center justify-center rounded-md border border-slate-300 bg-white text-forest-emerald hover:bg-forest-emerald/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-harvest disabled:cursor-not-allowed disabled:opacity-40">
-                        <span class="sr-only">Flyer berikutnya</span>
-                        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 6l6 6-6 6" /></svg>
-                    </button>
-                </div>
-                @endif
             </div>
 
             @if ($flyers->isNotEmpty())
-            {{-- Satu deret dengan tinggi sama; lebar tiap flyer mengikuti rasio aslinya (landscape lebih lebar), tidak dipotong. --}}
-            <ul id="flyer-track" data-flyer-track class="mt-6 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-3 sm:gap-5">
+            {{--
+                Susunan rata per baris: lebar tiap flyer sebanding rasio aslinya (flex-grow = lebar/tinggi),
+                jadi semua flyer dalam satu baris sama tinggi dan tidak ada yang dipotong.
+                Landscape tampil lebar, portrait ramping; tinggi baris dibatasi 16â€“26rem. Di ponsel bertumpuk penuh.
+            --}}
+            <ul data-flyer-grid class="mt-6 flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:justify-center sm:gap-5">
                 @foreach ($flyers as $flyer)
                 @php
-                $flyerImage = $flyer->getFirstMedia(\App\Models\Flyer::IMAGE_COLLECTION);
-                $flyerSize = $flyer->imageDimensions();
-                $flyerIsLandscape = $flyer->isLandscape();
+                $flyerHasSize = $flyer['width'] && $flyer['height'];
+                $flyerRatio = $flyerHasSize ? round($flyer['width'] / $flyer['height'], 4) : 1;
                 @endphp
-                @continue(! $flyerImage)
-                <li data-flyer-orientation="{{ $flyerIsLandscape ? 'landscape' : 'portrait' }}" class="shrink-0 snap-start">
+                <li
+                    data-flyer-orientation="{{ $flyer['is_landscape'] ? 'landscape' : 'portrait' }}"
+                    style="--flyer-ratio: {{ $flyerRatio }}"
+                    class="mx-auto w-full min-w-0 max-w-[calc(var(--flyer-ratio)*28rem)] sm:mx-0 sm:w-auto sm:max-w-[calc(var(--flyer-ratio)*22rem)] sm:flex-[var(--flyer-ratio)_1_calc(var(--flyer-ratio)*16rem)]"
+                >
                     {{-- Hanya gambar: klik membuka tautan flyer, atau gambar ukuran penuh bila tanpa tautan. --}}
                     <a
-                        href="{{ $flyer->link ?: $flyerImage->getUrl() }}"
+                        href="{{ $flyer['link'] }}"
                         target="_blank"
                         rel="noopener"
                         class="block overflow-hidden rounded-lg border border-slate-200 bg-slate-100 transition hover:border-forest-emerald/40 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-harvest focus-visible:ring-offset-2"
                     >
                         <img
-                            src="{{ $flyerImage->getUrl('preview') }}"
-                            alt="{{ $flyer->altText() }}"
-                            class="block h-72 w-auto max-w-[85vw] object-contain sm:h-80 lg:h-96"
-                            @if ($flyerSize) width="{{ $flyerSize['width'] }}" height="{{ $flyerSize['height'] }}" @endif
+                            src="{{ $flyer['preview_url'] }}"
+                            alt="{{ $flyer['alt'] }}"
+                            class="block h-auto w-full"
+                            @if ($flyerHasSize) width="{{ $flyer['width'] }}" height="{{ $flyer['height'] }}" @endif
                             loading="lazy"
                         >
                         <span class="sr-only">(membuka tab baru)</span>
@@ -109,7 +102,7 @@
                 <li class="flex flex-col gap-2 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
                     <div class="min-w-0">
                         <p class="font-semibold text-charcoal">{{ $document->title }}</p>
-                        <p class="mt-0.5 text-sm text-muted">{{ $document->documentCategory?->name ?? 'Tanpa kategori' }} · {{ $document->year }}</p>
+                        <p class="mt-0.5 text-sm text-muted">{{ $document->documentCategory?->name ?? 'Tanpa kategori' }} Â· {{ $document->year }}</p>
                     </div>
                     @if ($file)
                     <a href="{{ $file->getUrl() }}" download="{{ $file->file_name }}" class="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-md text-sm font-semibold text-forest-emerald underline decoration-harvest underline-offset-4 hover:text-forest-deep focus:outline-none focus-visible:ring-2 focus-visible:ring-harvest">

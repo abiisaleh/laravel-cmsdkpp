@@ -57,7 +57,7 @@ class Settings extends SettingsPage
                     ]),
                 Section::make('Flayer')
                     ->schema([
-                        FileUpload::make('gambar')
+                        FileUpload::make('flayer')
                             ->image()
                             ->disk('public')
                             ->directory('settings')

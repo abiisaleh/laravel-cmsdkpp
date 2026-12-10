@@ -14,7 +14,15 @@
     'group flex h-full flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xs',
 ])>
     @if (filled($image))
-        <a href="{{ $url }}" tabindex="-1" aria-hidden="true" class="block aspect-video overflow-hidden bg-slate-100">
+        {{-- Bingkai 16:9 menjaga kartu sejajar; foto tampil utuh (object-contain), sisa ruang diisi versi buram foto yang sama. --}}
+        <a href="{{ $url }}" tabindex="-1" aria-hidden="true" class="relative block aspect-video overflow-hidden bg-slate-100">
+            <img
+                src="{{ $image }}"
+                alt=""
+                decoding="async"
+                @if (! $featured) loading="lazy" @endif
+                class="absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-xl"
+            >
             <img
                 src="{{ $image }}"
                 alt=""
@@ -22,7 +30,7 @@
                 height="360"
                 decoding="async"
                 @if ($featured) fetchpriority="high" @else loading="lazy" @endif
-                class="h-full w-full object-cover"
+                class="relative h-full w-full object-contain"
             >
         </a>
     @endif
