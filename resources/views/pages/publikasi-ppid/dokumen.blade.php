@@ -2,10 +2,6 @@
 
 @php
 $pageTitle = $currentCategory?->name ?? 'Dokumen PPID';
-// Tombol jenis: anak tiap grup (Renstra, Renja, ...) atau jenis tingkat atas tanpa anak.
-$documentTypeChips = collect($documentCategories ?? [])
-    ->flatMap(fn (array $category) => filled($category['children'] ?? []) ? $category['children'] : [$category])
-    ->all();
 $baseUrl = $currentCategory
     ? route('publikasi.dokumen.kategori', ['category' => $currentCategory->slug])
     : route('publikasi.dokumen');
@@ -40,7 +36,7 @@ $filters['tanggal'] !== '' ? 'tanggal '.\Illuminate\Support\Carbon::parse($filte
     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div class="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
             <div class="max-w-3xl">
-                <p class="text-xs font-bold uppercase tracking-[0.18em] text-ochre">{{ $currentCategory ? 'Dokumen PPID' : 'Keterbukaan informasi' }}</p>
+                <p class="text-sm font-semibold text-leaf">{{ $currentCategory ? 'Dokumen PPID' : 'Keterbukaan informasi' }}</p>
                 <h1 id="dokumen-title" data-animate="word-reveal" class="mt-3 text-3xl font-bold text-charcoal sm:text-4xl">{{ $pageTitle }}</h1>
                 <p class="mt-3 text-muted">
                     @if ($currentCategory)
@@ -53,34 +49,34 @@ $filters['tanggal'] !== '' ? 'tanggal '.\Illuminate\Support\Carbon::parse($filte
 
         </div>
 
-        @if (filled($documentTypeChips))
-        <nav aria-label="Jenis dokumen" class="mt-6">
-            <ul class="flex gap-2 overflow-x-auto pb-1">
-                @foreach ([['name' => 'Semua dokumen', 'slug' => null], ...$documentTypeChips] as $chip)
-                @php
-                $chipUrl = $chip['slug'] ? route('publikasi.dokumen.kategori', ['category' => $chip['slug']]) : route('publikasi.dokumen');
-                $isChipCurrent = $chip['slug'] === $currentCategory?->slug;
-                @endphp
-                <li class="shrink-0">
-                    <a href="{{ $chipUrl }}" @class([
-                        'inline-flex min-h-11 items-center whitespace-nowrap rounded-md px-4 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-harvest',
-                        'bg-forest-emerald font-semibold text-white' => $isChipCurrent,
-                        'border border-slate-200 bg-white text-charcoal hover:bg-forest-emerald/5 hover:text-forest-emerald' => ! $isChipCurrent,
-                    ]) @if ($isChipCurrent) aria-current="page" @endif>{{ $chip['name'] }}</a>
-                </li>
-                @endforeach
-            </ul>
-        </nav>
-        @endif
-
-        <form method="GET" action="{{ $baseUrl }}" role="search" aria-label="Cari {{ $pageTitle }}" class="mt-6 rounded-lg border border-slate-200 bg-white p-4 sm:p-5">
+        {{-- Pilihan "Jenis dokumen" dikirim sebagai `jenis`; controller mengarahkan ke halaman jenis itu dengan filter lain tetap terbawa. --}}
+        <form method="GET" action="{{ route('publikasi.dokumen') }}" role="search" aria-label="Cari {{ $pageTitle }}" class="mt-6 rounded-lg border border-slate-200 bg-white p-4 sm:p-5">
             <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-12">
-                <div class="sm:col-span-2 lg:col-span-5">
+                <div class="sm:col-span-2 lg:col-span-7">
                     <label for="filter-q" class="text-sm font-semibold text-charcoal">Nama dokumen</label>
-                    <input id="filter-q" type="search" name="q" value="{{ $filters['q'] }}" maxlength="100" placeholder="Contoh: LAKIP, Renstra, laporan" class="{{ $fieldClass }}">
+                    <input id="filter-q" type="search" name="q" value="{{ $filters['q'] }}" maxlength="100" placeholder="Contoh: LAKIP, Renstra, Peraturan Daerah" class="{{ $fieldClass }}">
                 </div>
-                <div class="lg:col-span-2">
-                    <label for="filter-tahun" class="text-sm font-semibold text-charcoal">Tahun</label>
+                <div class="sm:col-span-2 lg:col-span-5">
+                    <label for="filter-jenis" class="text-sm font-semibold text-charcoal">Jenis dokumen</label>
+                    {{-- Memilih jenis langsung membuka daftarnya; tanpa JavaScript cukup tekan "Cari dokumen". --}}
+                    <select id="filter-jenis" name="jenis" class="{{ $fieldClass }}" onchange="this.form.requestSubmit()">
+                        <option value="">Semua jenis</option>
+                        @foreach (collect($documentCategories ?? [])->sortBy(fn ($category) => filled($category['children'] ?? []) ? 0 : 1, SORT_REGULAR) as $documentGroup)
+                        @if (filled($documentGroup['children'] ?? []))
+                        <optgroup label="{{ $documentGroup['name'] }}">
+                            <option value="{{ $documentGroup['slug'] }}" @selected($currentCategory?->slug === $documentGroup['slug'])>Semua {{ $documentGroup['name'] }}</option>
+                            @foreach ($documentGroup['children'] as $documentType)
+                            <option value="{{ $documentType['slug'] }}" @selected($currentCategory?->slug === $documentType['slug'])>{{ $documentType['name'] }}</option>
+                            @endforeach
+                        </optgroup>
+                        @else
+                        <option value="{{ $documentGroup['slug'] }}" @selected($currentCategory?->slug === $documentGroup['slug'])>{{ $documentGroup['name'] }}</option>
+                        @endif
+                        @endforeach
+                    </select>
+                </div>
+                <div class="lg:col-span-3">
+                    <label for="filter-tahun" class="text-sm font-semibold text-charcoal">Tahun dokumen</label>
                     <select id="filter-tahun" name="tahun" class="{{ $fieldClass }}">
                         <option value="">Semua tahun</option>
                         @foreach ($years as $year)
@@ -88,7 +84,7 @@ $filters['tanggal'] !== '' ? 'tanggal '.\Illuminate\Support\Carbon::parse($filte
                         @endforeach
                     </select>
                 </div>
-                <div class="lg:col-span-2">
+                <div class="lg:col-span-4">
                     <label for="filter-bulan" class="text-sm font-semibold text-charcoal">Bulan</label>
                     <select id="filter-bulan" name="bulan" class="{{ $fieldClass }}">
                         <option value="">Semua bulan</option>
@@ -97,7 +93,7 @@ $filters['tanggal'] !== '' ? 'tanggal '.\Illuminate\Support\Carbon::parse($filte
                         @endforeach
                     </select>
                 </div>
-                <div class="sm:col-span-2 lg:col-span-3">
+                <div class="sm:col-span-2 lg:col-span-5">
                     <label for="filter-tanggal" class="text-sm font-semibold text-charcoal">Tanggal terbit</label>
                     <input id="filter-tanggal" type="date" name="tanggal" value="{{ $filters['tanggal'] }}" class="{{ $fieldClass }}">
                 </div>
@@ -107,8 +103,8 @@ $filters['tanggal'] !== '' ? 'tanggal '.\Illuminate\Support\Carbon::parse($filte
                 <button type="submit" class="inline-flex min-h-11 items-center rounded-md bg-forest-emerald px-5 text-sm font-semibold text-white hover:bg-forest-deep focus:outline-none focus-visible:ring-2 focus-visible:ring-harvest focus-visible:ring-offset-2">
                     Cari dokumen
                 </button>
-                @if ($hasFilters)
-                <a href="{{ $baseUrl }}" class="inline-flex min-h-11 items-center rounded-md border border-slate-300 bg-white px-5 text-sm font-semibold text-charcoal hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-harvest">
+                @if ($hasFilters || $currentCategory)
+                <a href="{{ route('publikasi.dokumen') }}" class="inline-flex min-h-11 items-center rounded-md border border-slate-300 bg-white px-5 text-sm font-semibold text-charcoal hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-harvest">
                     Reset filter
                 </a>
                 @endif
@@ -148,8 +144,21 @@ $filters['tanggal'] !== '' ? 'tanggal '.\Illuminate\Support\Carbon::parse($filte
                 @if ($file)
                 @php($extension = strtoupper(pathinfo($file->file_name, PATHINFO_EXTENSION)))
                 <div class="flex shrink-0 flex-wrap items-center gap-2">
-                    <a href="{{ $file->getUrl() }}" target="_blank" rel="noopener" class="inline-flex min-h-11 items-center rounded-md border border-forest-emerald px-4 text-sm font-semibold text-forest-emerald hover:bg-forest-emerald/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-harvest">
-                        Lihat<span class="sr-only"> {{ $document->title }} (membuka tab baru)</span>
+                    {{-- PDF dibuka di pop-up pada halaman ini (x-pdf-viewer); jenis file lain membuka tab baru. --}}
+                    <a
+                        href="{{ $file->getUrl() }}"
+                        target="_blank"
+                        rel="noopener"
+                        @if ($extension === 'PDF')
+                        data-pdf-view
+                        data-pdf-title="{{ $document->title }}"
+                        data-pdf-meta="{{ $document->documentCategory?->name ?? 'Tanpa kategori' }} · {{ $document->year }} · {{ $file->human_readable_size }}"
+                        data-pdf-filename="{{ $file->file_name }}"
+                        @endif
+                        class="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-forest-emerald px-4 text-sm font-semibold text-forest-emerald hover:bg-forest-emerald/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-harvest"
+                    >
+                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
+                        Lihat<span class="sr-only"> {{ $document->title }}</span>
                     </a>
                     <a href="{{ $file->getUrl() }}" download="{{ $file->file_name }}" class="inline-flex min-h-11 items-center gap-1 rounded-md bg-forest-emerald px-4 text-sm font-semibold text-white hover:bg-forest-deep focus:outline-none focus-visible:ring-2 focus-visible:ring-harvest">
                         Unduh {{ $extension }}
@@ -169,11 +178,13 @@ $filters['tanggal'] !== '' ? 'tanggal '.\Illuminate\Support\Carbon::parse($filte
             {{ $documents->links() }}
         </div>
         @endif
+
+        <x-pdf-viewer />
         @elseif ($hasFilters)
         <div class="mt-4 rounded-lg border border-dashed border-slate-300 bg-white p-6">
             <p class="font-semibold text-charcoal">Tidak ada dokumen yang cocok dengan pencarian Anda.</p>
             <p class="mt-1 text-sm text-muted">Coba kata kunci lain, longgarkan filter tahun, bulan, atau tanggal, atau tampilkan kembali semua dokumen.</p>
-            <a href="{{ $baseUrl }}" class="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-forest-emerald underline decoration-harvest underline-offset-4 hover:text-forest-deep focus:outline-none focus-visible:ring-2 focus-visible:ring-harvest">
+            <a href="{{ $baseUrl }}" class="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-forest-emerald underline decoration-leaf/40 underline-offset-4 hover:text-forest-deep focus:outline-none focus-visible:ring-2 focus-visible:ring-harvest">
                 Tampilkan semua dokumen
             </a>
         </div>
@@ -185,8 +196,4 @@ $filters['tanggal'] !== '' ? 'tanggal '.\Illuminate\Support\Carbon::parse($filte
         @endif
     </div>
 </section>
-
-@unless ($currentCategory)
-@include('sections.ringkasan-anggaran', ['budget' => $budget])
-@endunless
 @endsection

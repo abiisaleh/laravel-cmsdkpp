@@ -237,7 +237,7 @@ function initializeLenis() {
 
         event.preventDefault();
         window.history.pushState(null, '', destination.hash);
-        lenis.scrollTo(target);
+        lenis.scrollTo(target, { offset: -((document.getElementById('dkpp-site-header')?.offsetHeight ?? 0) + 12) });
     });
 
     window.addEventListener('popstate', () => {
@@ -255,7 +255,7 @@ function initializeLenis() {
         }
 
         if (target) {
-            lenis.scrollTo(target);
+            lenis.scrollTo(target, { offset: -((document.getElementById('dkpp-site-header')?.offsetHeight ?? 0) + 12) });
         }
     });
 }

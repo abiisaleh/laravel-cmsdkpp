@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\District;
 use App\Models\Document;
 use App\Models\DocumentCategory;
 use App\Models\LayananPublikTicket;
@@ -10,6 +11,8 @@ use App\Models\Post;
 use App\Models\PostCategory;
 use Database\Seeders\OrganizationSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 uses(RefreshDatabase::class);
@@ -36,7 +39,8 @@ test('homepage renders the complete portal sections', function () {
         ->assertOk()
         ->assertSee('Menjaga pangan, menumbuhkan masa depan.')
         ->assertSee('Abisai Rollo')
-        ->assertSee('Pengumuman &amp; agenda', false)
+        ->assertSee('>Pengumuman</h2>', false)
+        ->assertDontSee('Pengumuman &amp; agenda', false)
         ->assertSee('Belum ada flyer yang diterbitkan.')
         ->assertDontSee('Capaian utama DKPP')
         ->assertDontSee('Program prioritas 2025')
@@ -95,13 +99,11 @@ test('multi-page navigation routes render their own views and breadcrumbs', func
         ['route' => 'profil.visi-misi', 'title' => 'Visi, misi, dan tujuan strategis'],
         ['route' => 'profil.struktur-organisasi', 'title' => 'Struktur organisasi'],
         ['route' => 'bidang.show', 'parameters' => ['slug' => 'sekretariat'], 'title' => 'Sekretariat'],
-        ['route' => 'data-kinerja.statistik-komoditas', 'title' => 'Statistik komoditas'],
-        ['route' => 'data-kinerja.capaian-kinerja', 'title' => 'Capaian kinerja'],
         ['route' => 'layanan.standar', 'title' => 'Standar pelayanan publik'],
         ['route' => 'layanan.pengajuan', 'title' => 'Pengajuan layanan daring'],
         ['route' => 'layanan.maklumat', 'title' => 'Maklumat Pelayanan'],
         ['route' => 'publikasi.dokumen', 'title' => 'Dokumen PPID'],
-        ['route' => 'publikasi.berita.index', 'title' => 'Warta kegiatan'],
+        ['route' => 'publikasi.berita.index', 'title' => 'Berita terkini'],
         ['route' => 'publikasi.berita.show', 'parameters' => ['slug' => 'gerakan-pasar-murah-2025'], 'title' => 'Gerakan Pasar Murah untuk Pengendalian Inflasi'],
         ['route' => 'kontak', 'title' => 'Kontak DKPP'],
     ];
@@ -139,44 +141,41 @@ test('organization chart displays the complete supplied hierarchy and service ch
     expect(OrganizationPosition::query()->count())->toBe(28);
 });
 
-test('organization officials use local gender-specific avatar fallbacks with accessible labels', function () {
-    $this->seed(OrganizationSeeder::class);
-
-    $response = $this->get(route('profil.struktur-organisasi'))
-        ->assertOk()
-        ->assertSee('images/pejabat/dummy-male.svg', false)
-        ->assertSee('images/pejabat/dummy-female.svg', false)
-        ->assertSee('alt="Foto Plt. Kepala Dinas - GERARDUS IKANUBUN, S.Pi., M.Si."', false)
-        ->assertSee('alt="Foto Sekretaris Dinas - SALOMINA Y. FINGKREUW, S.Sos."', false)
-        ->assertSee('onerror="this.onerror=null;this.hidden=true;this.nextElementSibling.hidden=false"', false)
-        ->assertSee('h-24 w-20', false)
-        ->assertSee('h-20 w-16', false)
-        ->assertSee('h-14 w-12', false);
-
-    expect(OrganizationPosition::query()->whereNotNull('name')->whereNotNull('avatar_gender')->count())->toBe(27)
-        ->and(OrganizationPosition::query()->where('avatar_gender', 'male')->count())->toBe(15)
-        ->and(OrganizationPosition::query()->where('avatar_gender', 'female')->count())->toBe(12);
-
-    OrganizationPosition::query()
-        ->where('slug', 'kepala-dinas')
-        ->update(['foto' => 'images/pejabat/gerardus-ikanubun.jpg']);
-
+test('organization officials show initials until the admin uploads their photo', function () {
     $this->seed(OrganizationSeeder::class);
 
     $this->get(route('profil.struktur-organisasi'))
         ->assertOk()
-        ->assertSee('images/pejabat/gerardus-ikanubun.jpg', false);
+        ->assertSee('aria-label="Foto Plt. Kepala Dinas - GERARDUS IKANUBUN, S.Pi., M.Si."', false)
+        ->assertSee('data-avatar-initials', false)
+        ->assertDontSee('images/pejabat/dummy-male.svg', false)
+        ->assertSee('h-24 w-20', false)
+        ->assertSee('h-20 w-16', false)
+        ->assertSee('h-14 w-12', false);
+});
 
-    $this->assertDatabaseHas('organization_positions', [
-        'slug' => 'kepala-dinas',
-        'foto' => 'images/pejabat/gerardus-ikanubun.jpg',
-    ]);
+test('officials updated by the admin show their new details and uploaded photo', function () {
+    Storage::fake('public');
+    $this->seed(OrganizationSeeder::class);
+
+    $director = OrganizationPosition::query()->where('slug', 'kepala-dinas')->firstOrFail();
+    $director->update(['name' => 'Kepala Dinas Baru, S.P.', 'nip' => '19800101 200501 1 001']);
+    $director->addMedia(UploadedFile::fake()->image('kepala-dinas.jpg', 400, 500))->toMediaCollection('photo');
+
+    $secretary = OrganizationPosition::query()->where('slug', 'sekretaris-dinas')->firstOrFail();
+    $secretary->addMedia(UploadedFile::fake()->image('sekretaris.jpg', 400, 500))->toMediaCollection('photo');
+
+    $this->get(route('profil.struktur-organisasi'))
+        ->assertOk()
+        ->assertSee('Kepala Dinas Baru, S.P.')
+        ->assertSee('NIP. 19800101 200501 1 001')
+        ->assertDontSee('GERARDUS IKANUBUN')
+        ->assertSee($director->refresh()->getFirstMediaUrl('photo'), false)
+        ->assertSee('alt="Foto Plt. Kepala Dinas - Kepala Dinas Baru, S.P."', false);
 
     $this->get(route('bidang.show', ['slug' => 'sekretariat']))
         ->assertOk()
-        ->assertSee('h-24 w-20', false)
-        ->assertSee('alt="Foto Sekretaris Dinas - SALOMINA Y. FINGKREUW, S.Sos."', false)
-        ->assertSee('alt="Foto Kepala Subbagian Umum dan Kepegawaian - HERLIEN YULIANTI SIBI, SP."', false);
+        ->assertSee($secretary->refresh()->getFirstMediaUrl('photo'), false);
 });
 
 test('organization unit pages show their leaders, direct reports, and legacy links redirect', function () {
@@ -222,38 +221,86 @@ test('organization unit pages show their leaders, direct reports, and legacy lin
         ->assertRedirect(route('bidang.show', ['slug' => 'tanaman-pangan-hortikultura-perkebunan']));
 });
 
-test('chart library and production search are only loaded on the statistics page', function () {
-    $this->get(route('data-kinerja.statistik-komoditas'))
-        ->assertOk()
-        ->assertSee('chart.umd.min.js', false)
-        ->assertSee('id="commodityTableSearch"', false)
-        ->assertSee('Kangkung')
-        ->assertSee('29.540 kuintal')
-        ->assertSee('data-state="loading"', false);
+test('the data and performance pages have been removed from the portal', function () {
+    $this->get('/data-kinerja/statistik-komoditas')->assertNotFound();
+    $this->get('/data-kinerja/capaian-kinerja')->assertNotFound();
 
-    $this->get(route('data-kinerja.capaian-kinerja'))
+    $this->get(route('home'))
         ->assertOk()
-        ->assertSee('5.317.337 ekor')
-        ->assertSee('Rp 506.500')
-        ->assertDontSee('chart.umd.min.js', false)
-        ->assertDontSee('data-production-search', false);
+        ->assertDontSee('/data-kinerja', false)
+        ->assertDontSee('Lihat capaian kinerja');
 });
 
-test('interactive production map renders static district data', function () {
+test('interactive production map renders district and product data from admin', function () {
+    $muaraTami = District::query()->create([
+        'slug' => 'muara-tami', 'name' => 'Muara Tami', 'latitude' => -2.6186, 'longitude' => 140.8242,
+        'color' => '#0F3D2E', 'agricultural_land_area' => 1450, 'description' => 'Sentra tanaman pangan.',
+    ]);
+    $muaraTami->products()->createMany([
+        ['sector' => 'tanaman-pangan', 'name' => 'Padi', 'amount' => 372.6],
+        ['sector' => 'peternakan', 'name' => 'Daging Sapi', 'amount' => 12],
+    ]);
+    District::query()->create([
+        'slug' => 'jayapura-utara', 'name' => 'Jayapura Utara', 'latitude' => -2.53, 'longitude' => 140.71,
+        'color' => '#C86D2D', 'agricultural_land_area' => 80.5,
+    ]);
+
     $this->get(route('data-sektoral.peta-sebaran'))
         ->assertOk()
         ->assertSee('Peta sebaran produksi Kota Jayapura')
         ->assertSee('Muara Tami')
         ->assertSee('Jayapura Utara')
-        ->assertSee('29.540 Kuintal')
-        ->assertSee('5.317.337 Ekor')
+        ->assertSee('1.530,5 Ha')
+        ->assertSee('372,6 Ton')
+        ->assertSee('"sector":"peternakan-perkebunan"', false)
         ->assertSee('id="production-map"', false)
         ->assertSee('data-map-filter="tanaman-pangan"', false)
         ->assertSee('leaflet@1.9.4/dist/leaflet.css', false)
         ->assertDontSee('chart.umd.min.js', false);
 });
 
-test('official LPPD profile, strategic plan, budget and programs are rendered from portal data', function () {
+test('production map can be filtered by the year admin last updated each commodity', function () {
+    $district = District::query()->create([
+        'slug' => 'muara-tami', 'name' => 'Muara Tami', 'latitude' => -2.6186, 'longitude' => 140.8242,
+        'color' => '#0F3D2E', 'agricultural_land_area' => 1450,
+    ]);
+
+    $this->travelTo('2025-06-01');
+    $district->products()->create(['sector' => 'tanaman-pangan', 'name' => 'Padi lama', 'amount' => 100]);
+
+    $this->travelTo('2026-11-20');
+    $district->products()->createMany([
+        ['sector' => 'tanaman-pangan', 'name' => 'Jagung', 'amount' => 250.5],
+        ['sector' => 'hortikultura', 'name' => 'Cabai', 'amount' => 40],
+    ]);
+
+    // Data terkini: semua data admin, dihitung per sektor per distrik.
+    $this->get(route('data-sektoral.peta-sebaran'))
+        ->assertOk()
+        ->assertSeeInOrder(['Data terkini', '<option value="2026"', '<option value="2025"'], false)
+        ->assertSee('350,5 Ton')
+        ->assertSee('Total tanaman pangan')
+        ->assertSee('2 komoditas')
+        ->assertSee('(terbesar: Jagung)')
+        ->assertSee('20 November 2026');
+
+    // Tahun 2025: hanya komoditas yang diperbarui pada 2025.
+    $this->get(route('data-sektoral.peta-sebaran', ['tahun' => '2025']))
+        ->assertOk()
+        ->assertSee('<option value="2025" selected', false)
+        ->assertSee('Padi lama')
+        ->assertDontSee('Jagung')
+        ->assertSee('Data tahun 2025')
+        ->assertSee('1 Juni 2025');
+
+    // Tahun yang tidak ada di data admin diabaikan (kembali ke data terkini).
+    $this->get(route('data-sektoral.peta-sebaran', ['tahun' => '1999']))
+        ->assertOk()
+        ->assertSee('Jagung')
+        ->assertDontSee('<option value="1999"', false);
+});
+
+test('official LPPD profile, strategic plan and programs are rendered from portal data', function () {
     $this->get(route('profil.sejarah'))
         ->assertOk()
         ->assertSee('Gerardus Ikanubun, S.Pi., M.Si.')
@@ -269,9 +316,8 @@ test('official LPPD profile, strategic plan, budget and programs are rendered fr
 
     $this->get(route('publikasi.dokumen'))
         ->assertOk()
-        ->assertSee('Rp 14.784.554.832')
-        ->assertSee('Rp 14.181.258.357')
-        ->assertSee('Rp 506.500');
+        ->assertDontSee('Ringkasan anggaran')
+        ->assertDontSee('Rp 14.784.554.832');
 
     $this->get(route('publikasi.berita.index'))
         ->assertOk()
@@ -303,7 +349,7 @@ test('active route is exposed accessibly in the multi-page navigation', function
         ->assertSee('id="bidang-menu-toggle"', false)
         ->assertSee('class="nav-link nav-dropdown-toggle nav-link-active"', false);
 
-    foreach (['profil', 'bidang', 'layanan', 'publikasi', 'regulasi'] as $dropdown) {
+    foreach (['profil', 'bidang', 'layanan', 'publikasi'] as $dropdown) {
         $response
             ->assertSee("data-dropdown-toggle=\"{$dropdown}\" aria-controls=\"{$dropdown}-menu\" aria-expanded=\"false\"", false)
             ->assertSee("id=\"{$dropdown}-menu\" class=\"nav-dropdown-menu hidden\" hidden", false);
@@ -449,14 +495,14 @@ test('the document page filters by keyword, year, month and exact date, alone or
         ->values()
         ->all();
 
-    // Tanpa filter: semua dokumen terbit, draf tersembunyi, tahun dari data.
+    // Tanpa filter: semua dokumen terbit, draf tersembunyi; pilihan tahun dari tahun ini mundur sepuluh tahun, terbaru dulu.
     $this->get(route('publikasi.dokumen'))
         ->assertOk()
         ->assertSee('4 dokumen')
         ->assertDontSee('Dokumen draf rahasia')
-        ->assertSee('<option value="2026"', false)
-        ->assertSee('<option value="2025"', false)
-        ->assertDontSee('<option value="2024"', false)
+        ->assertSeeInOrder(['<option value="2026"', '<option value="2025"', '<option value="2024"', '<option value="2017"'], false)
+        ->assertDontSee('<option value="2016"', false)
+        ->assertDontSee('<option value="2027"', false)
         ->assertSee('Desember')
         ->assertDontSee('Reset filter');
 
@@ -465,6 +511,10 @@ test('the document page filters by keyword, year, month and exact date, alone or
     expect($titles(['q' => 'RENCANA STRATEGIS']))->toBe(['Renstra DKPP 2025-2029']);
 
     expect($titles(['tahun' => '2025']))->toBe(['Renstra DKPP 2025-2029']);
+    // Tahun memakai tahun dokumen, bukan tahun unggah.
+    Document::query()->where('title', 'LAKIP Tahun 2025')->update(['year' => 2025]);
+    expect($titles(['tahun' => '2025']))->toBe(['Renstra DKPP 2025-2029', 'LAKIP Tahun 2025']);
+    Document::query()->where('title', 'LAKIP Tahun 2025')->update(['year' => 2026]);
     expect($titles(['bulan' => '03']))->toBe(['Renstra DKPP 2025-2029', 'LPPD Tahun 2025', 'Laporan Keuangan Triwulan']);
     expect($titles(['tanggal' => '2026-03-15']))->toBe(['LPPD Tahun 2025']);
 
@@ -499,6 +549,25 @@ test('the document page filters by keyword, year, month and exact date, alone or
         ->assertSee('4 dokumen');
 });
 
+test('the document year filter follows the current year as time moves on', function () {
+    createDocument('LPPD Tahun 2025', '2026-03-15');
+    createDocument('Renstra lama', '2015-05-01');
+
+    $this->travelTo('2027-01-01');
+    $this->get(route('publikasi.dokumen'))
+        ->assertOk()
+        ->assertSeeInOrder(['Semua tahun', '<option value="2027"', '<option value="2026"', '<option value="2018"'], false)
+        ->assertDontSee('<option value="2028"', false);
+
+    $this->travelTo('2030-06-01');
+    $this->get(route('publikasi.dokumen'))
+        ->assertOk()
+        ->assertSeeInOrder(['Semua tahun', '<option value="2030"', '<option value="2021"'], false)
+        // Tahun lama tetap bisa dipilih selama masih ada dokumennya.
+        ->assertSee('<option value="2015"', false)
+        ->assertDontSee('<option value="2014"', false);
+});
+
 test('the document page paginates and keeps filters in the pagination links', function () {
     $this->travelTo('2026-12-04');
 
@@ -529,7 +598,7 @@ test('each document category has its own page and a submenu link under Dokumen P
 
     $renstraResults = Str::after($this->get(route('publikasi.dokumen.kategori', ['category' => 'renstra']))
         ->assertOk()
-        ->assertSee('<title>Renstra | DKPP Kota Jayapura</title>', false)
+        ->assertSee('<title>DKPP Kota Jayapura</title>', false)
         ->getContent(), 'role="status"');
 
     expect($renstraResults)->toContain('Renstra DKPP uji')->not->toContain('LAKIP DKPP uji');
@@ -545,25 +614,83 @@ test('each document category has its own page and a submenu link under Dokumen P
     $this->get('/publikasi-ppid/dokumen/bukan-kategori')->assertNotFound();
 });
 
-test('document groups open as nested dropdowns and their page lists every child type', function () {
+test('document groups open as nested dropdowns at the top of the submenu and the filter offers grouped types', function () {
+    DocumentCategory::query()->create(['name' => 'Arsip', 'slug' => 'arsip']);
     $perencanaan = DocumentCategory::query()->create(['name' => 'Perencanaan', 'slug' => 'perencanaan']);
     $renstra = DocumentCategory::query()->create(['name' => 'Renstra', 'slug' => 'renstra', 'parent_id' => $perencanaan->id]);
     $renja = DocumentCategory::query()->create(['name' => 'Renja', 'slug' => 'renja', 'parent_id' => $perencanaan->id]);
-    DocumentCategory::query()->create(['name' => 'Arsip', 'slug' => 'arsip']);
 
     Document::query()->create(['title' => 'Renstra grup uji', 'year' => '2025', 'document_category_id' => $renstra->id, 'published_at' => today()]);
     Document::query()->create(['title' => 'Renja grup uji', 'year' => '2026', 'document_category_id' => $renja->id, 'published_at' => today()]);
 
     $this->get(route('home'))
         ->assertSee('aria-controls="dokumen-submenu-perencanaan"', false)
-        ->assertSeeInOrder(['id="dokumen-submenu-perencanaan"', route('publikasi.dokumen.kategori', ['category' => 'renstra']), route('publikasi.dokumen.kategori', ['category' => 'renja'])], false)
+        ->assertSeeInOrder(['id="dokumen-submenu-perencanaan"', route('publikasi.dokumen.kategori', ['category' => 'renstra']), route('publikasi.dokumen.kategori', ['category' => 'renja']), route('publikasi.dokumen.kategori', ['category' => 'arsip'])], false)
         ->assertDontSee('aria-controls="dokumen-submenu-arsip"', false)
         ->assertSee(route('publikasi.dokumen.kategori', ['category' => 'arsip']), false);
+
+    $this->get(route('publikasi.dokumen'))
+        ->assertSee('name="jenis"', false)
+        ->assertSeeInOrder(['<optgroup label="Perencanaan">', 'value="perencanaan"', 'value="renstra"', 'value="renja"', '</optgroup>'], false)
+        ->assertSee('<option value="arsip"', false);
 
     $groupResults = Str::after($this->get(route('publikasi.dokumen.kategori', ['category' => 'perencanaan']))->assertOk()->getContent(), 'role="status"');
     expect($groupResults)->toContain('Renstra grup uji')->toContain('Renja grup uji');
 
     $this->get(route('publikasi.dokumen.kategori', ['category' => 'renja']))
         ->assertSeeInOrder(['Dokumen PPID', 'Perencanaan', 'Renja'])
+        ->assertSee('<option value="renja" selected>', false)
         ->assertSee('class="nav-submenu-toggle dropdown-link-active"', false);
+});
+
+test('regulation document types are left out of the navbar but stay in the page filter', function () {
+    DocumentCategory::query()->create(['name' => 'Renstra', 'slug' => 'renstra']);
+    DocumentCategory::query()->create(['name' => 'Peraturan Daerah', 'slug' => 'peraturan-daerah']);
+    DocumentCategory::query()->create(['name' => 'Surat Edaran', 'slug' => 'surat-edaran']);
+
+    $navbar = Str::between($this->get(route('home'))->getContent(), 'id="dokumen-submenu"', '</ul>');
+    expect($navbar)
+        ->toContain(route('publikasi.dokumen.kategori', ['category' => 'renstra']))
+        ->not->toContain(route('publikasi.dokumen.kategori', ['category' => 'peraturan-daerah']))
+        ->not->toContain(route('publikasi.dokumen.kategori', ['category' => 'surat-edaran']));
+
+    $this->get(route('publikasi.dokumen'))
+        ->assertSee('<option value="peraturan-daerah"', false)
+        ->assertSee('<option value="surat-edaran"', false);
+});
+
+test('choosing a document type in the filter opens that type and keeps the other filters', function () {
+    $perdaCategory = DocumentCategory::query()->create(['name' => 'Peraturan Daerah', 'slug' => 'peraturan-daerah']);
+    Document::query()->create(['title' => 'Perda Pangan uji', 'year' => '2025', 'document_category_id' => $perdaCategory->id, 'published_at' => today()]);
+
+    $this->get(route('publikasi.dokumen', ['jenis' => 'peraturan-daerah', 'q' => 'pangan', 'tahun' => '2025', 'bulan' => '']))
+        ->assertRedirect(route('publikasi.dokumen.kategori', ['category' => 'peraturan-daerah', 'q' => 'pangan', 'tahun' => '2025']));
+
+    $this->get(route('publikasi.dokumen.kategori', ['category' => 'peraturan-daerah', 'jenis' => '', 'q' => 'pangan']))
+        ->assertRedirect(route('publikasi.dokumen', ['q' => 'pangan']));
+
+    $this->get(route('publikasi.dokumen', ['jenis' => 'tidak-dikenal']))
+        ->assertRedirect(route('publikasi.dokumen'));
+});
+
+test('document pages use a type dropdown instead of a panel of type buttons', function () {
+    $perencanaan = DocumentCategory::query()->create(['name' => 'Perencanaan', 'slug' => 'perencanaan']);
+    $renstra = DocumentCategory::query()->create(['name' => 'Renstra', 'slug' => 'renstra', 'parent_id' => $perencanaan->id]);
+    $lakip = DocumentCategory::query()->create(['name' => 'LAKIP', 'slug' => 'lakip']);
+
+    Document::query()->create(['title' => 'Renstra tombol uji', 'year' => '2025', 'document_category_id' => $renstra->id, 'published_at' => today()]);
+    Document::query()->create(['title' => 'LAKIP tombol uji', 'year' => '2025', 'document_category_id' => $lakip->id, 'published_at' => today()]);
+
+    $this->get(route('publikasi.dokumen'))
+        ->assertOk()
+        ->assertDontSee('id="jenis-dokumen-title"', false)
+        ->assertSee('<option value="">Semua jenis</option>', false)
+        ->assertDontSee('selected>Renstra', false)
+        ->assertSee('onchange="this.form.requestSubmit()"', false);
+
+    $renstraPage = $this->get(route('publikasi.dokumen.kategori', ['category' => 'renstra']))
+        ->assertOk()
+        ->assertSee('<option value="renstra" selected>', false)
+        ->getContent();
+    expect(Str::after($renstraPage, 'role="status"'))->toContain('Renstra tombol uji')->not->toContain('LAKIP tombol uji');
 });

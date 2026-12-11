@@ -193,8 +193,8 @@ export function initializeProductionMap() {
 
         summaryContent.innerHTML = summaryItems.length > 0
             ? summaryItems.map((item) => `
-                <div class="border-l-2 border-ochre bg-sand px-3 py-2.5">
-                    <p class="text-[0.65rem] font-bold uppercase tracking-wider text-charcoal/55">${escapeHtml(item.label)}</p>
+                <div class="rounded-md bg-sand px-3 py-2.5">
+                    <p class="text-xs font-semibold text-charcoal/55">${escapeHtml(item.label)}</p>
                     <p class="mt-1 text-sm font-extrabold text-forest-emerald">${escapeHtml(item.value)}</p>
                 </div>
             `).join('')
@@ -223,7 +223,7 @@ export function initializeProductionMap() {
             <div class="mt-4 space-y-5">
                 ${Array.from(groups.entries()).map(([group, items]) => `
                     <section>
-                        <h3 class="border-b border-forest-emerald/10 pb-2 text-xs font-extrabold uppercase tracking-wider text-forest-emerald">${escapeHtml(group)}</h3>
+                        <h3 class="border-b border-forest-emerald/10 pb-2 text-xs font-extrabold text-forest-emerald">${escapeHtml(group)}</h3>
                         <dl class="mt-2 divide-y divide-forest-emerald/10">
                             ${items.map((item) => `
                                 <div class="grid grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] gap-3 py-2.5 text-xs leading-5">

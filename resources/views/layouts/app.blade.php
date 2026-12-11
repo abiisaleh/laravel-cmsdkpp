@@ -5,8 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#1B4332">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'DKPP Kota Jayapura')</title>
+    <title>DKPP Kota Jayapura</title>
     <meta name="description" content="@yield('meta_description', 'Portal resmi Dinas Ketahanan Pangan dan Pertanian Kota Jayapura.')">
+    <link rel="icon" type="image/png" sizes="64x64" href="{{ asset('images/favicon-64.png') }}">
+    <link rel="apple-touch-icon" href="{{ asset('images/apple-touch-icon.png') }}">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

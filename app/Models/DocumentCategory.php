@@ -13,6 +13,29 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class DocumentCategory extends Model
 {
+    /**
+     * Jenis regulasi yang dibuat admin. Jenis ini tidak dirinci di submenu Dokumen pada navbar;
+     * pengunjung memilihnya lewat tombol dan filter "Jenis dokumen" di halaman Dokumen PPID.
+     *
+     * @var list<string>
+     */
+    public const NAVBAR_HIDDEN_SLUGS = [
+        'undang-undang',
+        'peraturan-pemerintah',
+        'peraturan-presiden',
+        'peraturan-menteri',
+        'peraturan-mentri',
+        'peraturan-daerah',
+        'peraturan-walikota',
+        'peraturan-wali-kota',
+        'surat-keputusan',
+        'surat-edaran',
+        'instruksi',
+        'intruksi',
+        'lampiran',
+        'lampiran-lampiran',
+    ];
+
     /** @return HasMany<Document, $this> */
     public function documents(): HasMany
     {

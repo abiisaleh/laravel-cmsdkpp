@@ -28,7 +28,7 @@
 
         @if (filled($image))
             <figure class="mt-6 overflow-hidden rounded-lg border border-slate-200 bg-slate-100">
-                <img src="{{ $image }}" alt="" width="640" height="360" fetchpriority="high" decoding="async" class="aspect-video w-full object-cover">
+                <img src="{{ $image }}" alt="" fetchpriority="high" decoding="async" class="mx-auto block h-auto max-h-[80vh] w-auto max-w-full object-contain">
             </figure>
         @endif
 

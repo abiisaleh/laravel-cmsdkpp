@@ -3,7 +3,6 @@ $profilAktif = request()->routeIs('profil.*', 'page.show');
 $bidangAktif = request()->routeIs('bidang.show');
 $layananAktif = request()->routeIs('layanan.*', 'data-sektoral.*');
 $publikasiAktif = request()->routeIs('publikasi.*', 'post.show', 'posts.category');
-$regulasiAktif = request()->routeIs('regulasi.*');
 $unitAktif = $bidangAktif ? request()->route('slug') : null;
 
 // Menu dinamis dari PortalSharedData (`$navbar`): grup "Berita" berisi kategori berita (name, link);
@@ -21,8 +20,10 @@ $cmsPageLinks = collect($navbarGroups)
 ->values();
 @endphp
 
-<header class="relative z-30 border-b border-slate-200 bg-sand">
-    <div class="bg-forest-emerald text-white">
+{{-- Header lengkap (bilah portal & jam, logo, menu) menempel di atas saat digulir; diberi bayangan setelah digulir (initializeStickyHeader di app.js). --}}
+<header id="dkpp-site-header" class="sticky top-0 z-40 border-b border-slate-200 bg-white transition-shadow duration-200 data-[scrolled]:shadow-[0_4px_16px_rgb(15_23_42/0.08)]">
+    <div class="bg-forest-deep text-white">
+        <div>
         <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-1.5 text-xs sm:px-6 lg:px-8">
             <p class="hidden sm:block">Portal Resmi Pemerintah Kota Jayapura</p>
             <p class="sm:hidden">Pemkot Jayapura</p>
@@ -33,7 +34,7 @@ $cmsPageLinks = collect($navbarGroups)
                 </p>
                 <a
                     href="{{ route('kontak') }}"
-                    @class([ 'inline-flex min-h-8 items-center rounded-md px-2 font-semibold underline decoration-harvest underline-offset-4 hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-harvest' , 'bg-white/10'=> request()->routeIs('kontak'),
+                    @class([ 'inline-flex min-h-8 items-center rounded-md px-2 font-semibold underline decoration-[#74C69D] underline-offset-4 hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#74C69D]' , 'bg-white/10'=> request()->routeIs('kontak'),
                     ])
                     @if (request()->routeIs('kontak')) aria-current="page" @endif
                     >
@@ -41,32 +42,33 @@ $cmsPageLinks = collect($navbarGroups)
                 </a>
             </div>
         </div>
+        </div>
     </div>
 
     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {{-- Logo dan menu satu baris mulai 1024px; di bawahnya menu dibuka lewat tombol dan muncul tepat di bawah baris logo. --}}
         <div class="flex flex-wrap items-center justify-between gap-x-6 lg:flex-nowrap lg:gap-x-4 xl:gap-x-6">
             <div class="flex min-h-20 min-w-0 flex-1 items-center justify-between gap-4 lg:flex-none">
-                <a href="{{ route('home') }}" class="flex min-w-0 items-center gap-3" aria-label="DKPP Kota Jayapura, Beranda">
+                <a href="{{ route('home') }}" class="flex min-w-0 items-center gap-3 rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-leaf sm:gap-4" aria-label="DKPP Kota Jayapura, Beranda">
                     <img
                         src="{{ $site['logo_url'] ?? asset('images/logo-kota-jayapura.png') }}"
                         alt="Lambang resmi Kota Jayapura"
                         class="h-14 w-14 shrink-0 object-contain"
                         width="56"
                         height="56">
+                    <span class="hidden h-11 w-px shrink-0 bg-forest-emerald/20 sm:block" aria-hidden="true"></span>
                     <span class="min-w-0">
-                        <span class="block text-xs font-semibold text-leaf"></span>
-                        <span class="mt-0.5 block max-w-xs font-heading text-sm font-bold leading-tight text-forest-emerald sm:max-w-md sm:text-base lg:max-w-[11rem] lg:text-sm xl:max-w-[15rem] xl:text-base">
+                        <span class="block text-[0.65rem] font-bold uppercase tracking-[0.14em] text-leaf">Pemerintah Kota Jayapura</span>
+                        <span class="mt-0.5 block max-w-xs font-heading text-sm font-extrabold leading-tight text-forest-emerald sm:max-w-md sm:text-base lg:max-w-[11rem] lg:text-sm xl:max-w-[15rem] xl:text-base">
                             Dinas Ketahanan Pangan dan Pertanian
                         </span>
-                        <span class="mt-0.5 block text-xs font-medium text-muted">Kota Jayapura</span>
                     </span>
                 </a>
 
                 <button
                     id="dkpp-menu-toggle"
                     type="button"
-                    class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-slate-300 bg-white text-forest-emerald hover:bg-forest-emerald/5 active:bg-forest-emerald/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-harvest lg:hidden"
+                    class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-forest-emerald/20 bg-white text-forest-emerald hover:bg-forest-emerald/5 active:bg-forest-emerald/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-leaf lg:hidden"
                     aria-controls="dkpp-primary-nav"
                     aria-expanded="false"
                     aria-label="Buka navigasi">
@@ -76,7 +78,7 @@ $cmsPageLinks = collect($navbarGroups)
                 </button>
             </div>
 
-            <nav id="dkpp-primary-nav" aria-label="Navigasi utama" class="hidden w-full border-t border-slate-200 pb-4 lg:block lg:w-auto lg:border-0 lg:pb-0">
+            <nav id="dkpp-primary-nav" aria-label="Navigasi utama" data-lenis-prevent class="hidden max-h-[calc(100dvh-8rem)] w-full overflow-y-auto overscroll-contain border-t border-slate-200 pb-4 lg:block lg:max-h-none lg:w-auto lg:overflow-visible lg:border-0 lg:pb-0">
                 <ul class="flex flex-col gap-1 py-3 lg:flex-row lg:items-center lg:gap-0.5 lg:py-0 xl:gap-1">
                     <li>
                         <a @class(['nav-link', 'nav-link-active'=> request()->routeIs('home')]) href="{{ route('home') }}" @if (request()->routeIs('home')) aria-current="page" @endif>Beranda</a>
@@ -135,7 +137,11 @@ $cmsPageLinks = collect($navbarGroups)
                                 <li>
                                     <button type="button" data-submenu-toggle aria-controls="dokumen-submenu" aria-expanded="false" @class(['nav-submenu-toggle', 'dropdown-link-active'=> $documentsAktif])>Dokumen</button>
                                     <ul id="dokumen-submenu" class="nav-submenu" hidden>
-                                        @foreach ($documentCategories ?? [] as $documentCategory)
+                                        {{-- Grup bertingkat (mis. Perencanaan, Kinerja) di urutan teratas, lalu jenis tunggal sesuai urutan admin. --}}
+                                        @foreach (collect($documentCategories ?? [])
+                                        ->reject(fn ($category) => in_array($category['slug'], \App\Models\DocumentCategory::NAVBAR_HIDDEN_SLUGS, true))
+                                        ->sortBy(fn ($category) => filled($category['children'] ?? []) ? 0 : 1, SORT_REGULAR)
+                                        as $documentCategory)
                                         @php
                                         $currentDocumentSlug = request()->routeIs('publikasi.dokumen.kategori') ? request()->route('category') : null;
                                         $isCurrentDocumentCategory = $currentDocumentSlug === $documentCategory['slug'];
@@ -160,25 +166,12 @@ $cmsPageLinks = collect($navbarGroups)
                                         @endforeach
                                     </ul>
                                 </li>
-                                <li><a @class(['dropdown-link', 'dropdown-link-active'=> request()->routeIs('publikasi.berita.index')]) href="{{ route('publikasi.berita.index') }}" @if (request()->routeIs('publikasi.berita.index')) aria-current="page" @endif>Warta kegiatan</a></li>
+                                <li><a @class(['dropdown-link', 'dropdown-link-active'=> request()->routeIs('publikasi.berita.index')]) href="{{ route('publikasi.berita.index') }}" @if (request()->routeIs('publikasi.berita.index')) aria-current="page" @endif>Berita terkini</a></li>
                                 @foreach ($newsCategoryLinks as $categoryLink)
                                 @php
                                 $isCurrentCategory = request()->is(ltrim($categoryLink['link'], '/'));
                                 @endphp
                                 <li><a @class(['dropdown-link', 'dropdown-link-active'=> $isCurrentCategory]) href="{{ url($categoryLink['link']) }}" @if ($isCurrentCategory) aria-current="page" @endif><span class="ml-3 inline-block">{{ $categoryLink['name'] }}</span></a></li>
-                                @endforeach
-                            </ul>
-                        </div>
-                    </li>
-                    <li>
-                        <div class="nav-dropdown nav-dropdown-end">
-                            <button id="regulasi-menu-toggle" type="button" data-dropdown-toggle="regulasi" aria-controls="regulasi-menu" aria-expanded="false" @class(['nav-link nav-dropdown-toggle', 'nav-link-active'=> $regulasiAktif])>Regulasi</button>
-                            <ul id="regulasi-menu" class="nav-dropdown-menu hidden" hidden>
-                                @foreach (\App\Models\Regulation::CATEGORIES as $slug => $label)
-                                @php
-                                $isCurrentRegulation = $regulasiAktif && request()->route('category') === $slug;
-                                @endphp
-                                <li><a @class(['dropdown-link', 'dropdown-link-active'=> $isCurrentRegulation]) href="{{ route('regulasi.show', ['category' => $slug]) }}" @if ($isCurrentRegulation) aria-current="page" @endif>{{ $label }}</a></li>
                                 @endforeach
                             </ul>
                         </div>

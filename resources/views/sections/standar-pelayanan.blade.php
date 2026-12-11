@@ -11,7 +11,7 @@
 <section id="standar-pelayanan" aria-labelledby="standar-title" class="bg-white py-14 sm:py-18">
     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div class="max-w-3xl">
-            <p class="text-xs font-bold uppercase tracking-[0.18em] text-ochre">Kepastian layanan</p>
+            <p class="text-sm font-semibold text-leaf">Kepastian layanan</p>
             <h1 id="standar-title" data-animate="word-reveal" class="mt-3 text-3xl font-extrabold tracking-tight text-forest-emerald sm:text-4xl">Standar pelayanan publik</h1>
             <p class="mt-4 text-base leading-7 text-charcoal/70">
                 Komponen standar pelayanan yang menjadi kerangka informasi SOP DKPP Kota Jayapura.

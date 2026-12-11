@@ -10,6 +10,7 @@ use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Panel;
 use Filament\PanelProvider;
+use Filament\View\PanelsRenderHook;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -18,8 +19,6 @@ use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\HtmlString;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 use Mina\AnalyzeWebsite\AnalyzeWebsitePlugin;
-use Filament\Support\Facades\FilamentView;
-use Filament\View\PanelsRenderHook;
 
 class AdminPanelProvider extends PanelProvider
 {
@@ -31,6 +30,12 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->brandLogo(fn () => view('components.brand-logo'))
             ->brandLogoHeight('2.25rem')
+            ->favicon(asset('images/favicon-64.png'))
+            ->brandName('DKPP Kota Jayapura')
+            ->renderHook(
+                PanelsRenderHook::HEAD_END,
+                fn (): HtmlString => new HtmlString("<script>document.title = 'DKPP Kota Jayapura';</script>"),
+            )
             ->sidebarWidth('16rem')
             ->login(Login::class)
             ->passwordReset()

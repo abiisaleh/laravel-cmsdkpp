@@ -8,7 +8,7 @@
 <section aria-labelledby="unit-title" class="bg-white py-14 sm:py-18">
     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div class="max-w-4xl">
-            <p class="text-xs font-bold uppercase tracking-[0.18em] text-ochre">Kelembagaan</p>
+            <p class="text-sm font-semibold text-leaf">Kelembagaan</p>
             <h1 id="unit-title" data-animate="word-reveal" class="mt-3 text-3xl font-extrabold tracking-tight text-forest-emerald sm:text-4xl">{{ $unit->name }}</h1>
             <p class="mt-4 text-base leading-7 text-charcoal/70">{{ $unit->summary }}</p>
         </div>
@@ -21,7 +21,7 @@
                             href="{{ route('bidang.show', ['slug' => $navigationUnit->slug]) }}"
                             @class([
                                 'inline-flex min-h-12 shrink-0 items-center border-b-2 px-4 py-3 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-inset focus:ring-ochre',
-                                'border-ochre text-forest-emerald' => $unit->slug === $navigationUnit->slug,
+                                'border-leaf text-forest-emerald' => $unit->slug === $navigationUnit->slug,
                                 'border-transparent text-charcoal/55 hover:text-forest-emerald' => $unit->slug !== $navigationUnit->slug,
                             ])
                             @if ($unit->slug === $navigationUnit->slug) aria-current="page" @endif
@@ -34,8 +34,8 @@
         </nav>
 
         <div data-animate="card-group" class="mt-8 grid items-start gap-6 lg:grid-cols-[0.85fr_1.15fr]">
-            <article data-animate="card" class="border-l-4 border-ochre bg-sand p-6 sm:p-8">
-                <p class="text-xs font-bold uppercase tracking-[0.16em] text-ochre">
+            <article data-animate="card" class="rounded-xl bg-leaf/5 p-6 sm:p-8">
+                <p class="text-sm font-semibold text-leaf">
                     {{ $unitHead && $unitHead->slug === 'koordinator-ketersediaan-distribusi' ? 'Koordinator rumpun' : 'Pimpinan unit' }}
                 </p>
                 @if ($unitHead)
@@ -72,7 +72,7 @@
             </article>
 
             <article data-animate="card" class="border border-forest-emerald/10 bg-white p-6 sm:p-8">
-                <p class="text-xs font-bold uppercase tracking-[0.16em] text-ochre">Ruang lingkup</p>
+                <p class="text-sm font-semibold text-leaf">Ruang lingkup</p>
                 <h2 data-animate="word-reveal" class="mt-2 text-xl font-extrabold text-forest-emerald">Tugas pokok dan fungsi</h2>
                 <p class="mt-3 text-xs leading-5 text-charcoal/55">
                     Ringkasan berikut disusun dari nomenklatur unit dan data yang diberikan; rumusan tugas formal mengikuti peraturan organisasi yang berlaku.
@@ -81,7 +81,7 @@
                     <ul class="mt-5 space-y-3">
                         @foreach ($unit->responsibilities as $responsibility)
                             <li class="flex gap-3 text-sm leading-6 text-charcoal/75">
-                                <span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-ochre" aria-hidden="true"></span>
+                                <span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-leaf" aria-hidden="true"></span>
                                 <span>{{ $responsibility }}</span>
                             </li>
                         @endforeach
