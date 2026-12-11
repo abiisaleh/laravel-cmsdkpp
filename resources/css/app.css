@@ -6,7 +6,8 @@
 /*
  * Token mengikuti DESIGN.md §2. Nama lama dipertahankan agar seluruh halaman ikut berpindah:
  * forest-emerald = Primary, sand = Background utama, charcoal = Teks utama.
- * `ochre` lama tetap ada untuk halaman yang belum dimigrasi; elemen baru memakai `harvest`.
+ * Aksen hijau (leaf) untuk label, garis bawah tautan dan penanda aktif. Emas (harvest) hanya untuk tombol utama,
+ * cincin fokus dan dokumen resmi Maklumat; `ochre` tinggal untuk pesan peringatan.
  */
 @theme {
     --color-forest-emerald: #1B4332;
@@ -23,6 +24,11 @@
 }
 
 @layer base {
+    /* Header menempel di atas: tautan jangkar berhenti di bawahnya, tidak tertutup. */
+    html {
+        scroll-padding-top: 7.5rem;
+    }
+
     body {
         line-height: 1.6;
     }
@@ -99,17 +105,23 @@ html.lenis body {
 .nav-link:hover,
 .nav-link:focus-visible {
     color: var(--color-forest-emerald);
-    background: rgb(27 67 50 / 6%);
+    background: rgb(45 106 79 / 7%);
 }
 
-/* Accent emas hanya sebagai indikator status aktif (DESIGN.md §2). */
+/* Menu aktif: teks hijau tua dengan garis aksen hijau (di layar kecil garis di kiri, di desktop di bawah). */
 .nav-link-active {
     color: var(--color-forest-emerald);
-    box-shadow: inset 0 -2px 0 var(--color-harvest);
+    background: rgb(45 106 79 / 8%);
+    box-shadow: inset 3px 0 0 #40916C;
+    font-weight: 700;
 }
 
 .nav-link:focus-visible,
-.nav-dropdown-menu a:focus-visible,
+.nav-dropdown-menu a:focus-visible {
+    outline: 2px solid var(--color-leaf);
+    outline-offset: 2px;
+}
+
 .footer-link:focus-visible {
     outline: 2px solid var(--color-harvest);
     outline-offset: 2px;
@@ -147,7 +159,8 @@ html.lenis body {
     min-width: 14rem;
     padding: 0.4rem;
     border: 1px solid #E2E8F0;
-    border-radius: 0.5rem;
+    border-top: 3px solid var(--color-leaf);
+    border-radius: 0 0 0.5rem 0.5rem;
     background: white;
     /* Satu-satunya elevasi di header: menu melayang di atas konten. */
     box-shadow: 0 8px 20px rgb(15 23 42 / 10%);
@@ -169,12 +182,13 @@ html.lenis body {
 
 .nav-dropdown-menu a:hover {
     color: var(--color-forest-emerald);
-    background: rgb(27 67 50 / 6%);
+    background: rgb(45 106 79 / 7%);
 }
 
 .nav-dropdown-menu a.dropdown-link-active {
     color: var(--color-forest-emerald);
-    background: rgb(27 67 50 / 8%);
+    background: rgb(45 106 79 / 9%);
+    box-shadow: inset 3px 0 0 #40916C;
     font-weight: 600;
 }
 
@@ -203,7 +217,7 @@ html.lenis body {
 }
 
 .nav-submenu-toggle:focus-visible {
-    outline: 2px solid var(--color-harvest);
+    outline: 2px solid var(--color-leaf);
     outline-offset: 1px;
 }
 
@@ -240,7 +254,7 @@ html.lenis body {
 .footer-link {
     color: rgb(255 255 255 / 85%);
     text-decoration: underline;
-    text-decoration-color: var(--color-harvest);
+    text-decoration-color: #74C69D;
     text-underline-offset: 0.25rem;
 }
 
@@ -351,8 +365,8 @@ html.lenis body {
 }
 
 .form-field:focus {
-    border-color: var(--color-ochre);
-    outline: 2px solid rgb(200 109 45 / 25%);
+    border-color: var(--color-leaf);
+    outline: 2px solid rgb(45 106 79 / 25%);
     outline-offset: 1px;
 }
 
@@ -375,7 +389,7 @@ textarea.form-field {
 
 .map-filter-button:hover,
 .map-filter-button:focus-visible {
-    border-color: var(--color-ochre);
+    border-color: var(--color-leaf);
     outline: none;
 }
 
@@ -387,7 +401,7 @@ textarea.form-field {
 
 .map-filter-button:focus-visible,
 .map-district-card:focus-visible {
-    outline: 2px solid var(--color-ochre);
+    outline: 2px solid var(--color-leaf);
     outline-offset: 2px;
 }
 
@@ -403,7 +417,7 @@ textarea.form-field {
 
 .map-district-card:hover,
 .map-district-card[aria-pressed="true"] {
-    border-color: var(--color-ochre);
+    border-color: var(--color-leaf);
     box-shadow: 0 6px 18px rgb(30 36 33 / 8%);
     transform: translateY(-1px);
 }
@@ -494,7 +508,7 @@ textarea.form-field {
 .production-popup-hint {
     display: block;
     margin-top: 0.55rem;
-    color: var(--color-ochre);
+    color: var(--color-leaf);
     font-size: 0.65rem;
     font-weight: 700;
 }
@@ -515,6 +529,13 @@ textarea.form-field {
     .nav-link {
         padding: 0.5rem 0.3rem;
         white-space: nowrap;
+    }
+
+    /* Sudut lurus agar garis bawah menu aktif tidak ikut melengkung mengikuti radius. */
+    .nav-link-active {
+        border-radius: 0;
+        background: transparent;
+        box-shadow: inset 0 -3px 0 #40916C;
     }
 
     .nav-dropdown-menu {
@@ -602,28 +623,84 @@ textarea.form-field {
     background: white;
 }
 
-/* Detail album: foto baru muncul halus, thumbnail aktif ditandai warna aksen. */
-.gallery-dialog-image.is-entering {
-    animation: gallery-image-in 300ms ease-out;
+/* Pop-up penampil PDF: muncul halus seperti penampil foto. */
+.pdf-dialog[open],
+.announcement-dialog[open] {
+    animation: gallery-dialog-in 250ms ease-out;
 }
 
-@keyframes gallery-image-in {
+.pdf-dialog[open]::backdrop,
+.announcement-dialog[open]::backdrop {
+    animation: gallery-backdrop-in 250ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pdf-dialog[open],
+    .pdf-dialog[open]::backdrop,
+    .announcement-dialog[open],
+    .announcement-dialog[open]::backdrop {
+        animation: none;
+    }
+}
+
+/* Slider detail album: scrollbar disembunyikan (navigasi lewat geser, tombol, dan thumbnail). */
+.album-track {
+    scrollbar-width: none;
+}
+
+.album-track::-webkit-scrollbar {
+    display: none;
+}
+
+.album-thumb[aria-current="true"] {
+    border-color: #74C69D;
+    opacity: 1;
+}
+
+/* Penampil layar penuh: dialog dan latarnya memudar masuk, foto baru muncul halus,
+   thumbnail aktif sedikit terangkat dan ditandai warna aksen. */
+.gallery-dialog[open] {
+    animation: gallery-dialog-in 250ms ease-out;
+}
+
+.gallery-dialog[open]::backdrop {
+    animation: gallery-backdrop-in 250ms ease-out;
+}
+
+@keyframes gallery-dialog-in {
     from {
         opacity: 0;
         transform: scale(0.98);
     }
 }
 
+@keyframes gallery-backdrop-in {
+    from {
+        opacity: 0;
+    }
+}
+
+.gallery-dialog-image.is-entering {
+    animation: gallery-image-in 350ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes gallery-image-in {
+    from {
+        opacity: 0;
+        transform: scale(0.96);
+    }
+}
+
 .gallery-thumbnail {
     display: block;
-    width: 4.5rem;
-    height: 3.25rem;
+    width: 4rem;
+    height: 4rem;
     flex-shrink: 0;
     overflow: hidden;
     border: 2px solid transparent;
-    border-radius: 0.375rem;
-    opacity: 0.6;
-    transition: opacity 150ms ease, border-color 150ms ease;
+    border-radius: 0.5rem;
+    opacity: 0.5;
+    transition: opacity 150ms ease, border-color 150ms ease, transform 150ms ease;
 }
 
 .gallery-thumbnail:hover,
@@ -632,7 +709,8 @@ textarea.form-field {
 }
 
 .gallery-thumbnail[aria-current="true"] {
-    border-color: var(--color-harvest);
+    border-color: #74C69D;
+    transform: translateY(-2px);
 }
 
 .gallery-thumbnail:focus-visible {
@@ -653,7 +731,13 @@ textarea.form-field {
         transition: none;
     }
 
+    .gallery-dialog[open],
+    .gallery-dialog[open]::backdrop,
     .gallery-dialog-image.is-entering {
         animation: none;
+    }
+
+    .gallery-thumbnail[aria-current="true"] {
+        transform: none;
     }
 }

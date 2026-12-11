@@ -94,11 +94,12 @@ class Beranda extends SettingsPage
                             ->reorderable()
                             ->appendFiles()
                             ->image()
-                            ->imageAspectRatio('16:9')
+                            ->imageEditor()
+                            ->imageEditorAspectRatioOptions(['16:9', null])
                             ->disk('public')
                             ->directory('settings/banners')
                             ->visibility('public')
-                            ->helperText('Rasio 16:9 resolusi tinggi • Geser untuk mengurutkan'),
+                            ->helperText('Disarankan rasio 16:9 resolusi tinggi (foto lain tetap diterima; klik ikon pensil untuk memotong) • Geser untuk mengurutkan'),
                     ]),
             ]);
     }

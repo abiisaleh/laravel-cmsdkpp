@@ -1,18 +1,18 @@
 @extends('layouts.app')
 
-@section('title', ($category ? $category->name . ' | ' : '') . 'Warta Kegiatan | DKPP Kota Jayapura')
+@section('title', ($category ? $category->name . ' | ' : '') . 'Berita Terkini | DKPP Kota Jayapura')
 
 @section('content')
     <x-breadcrumb :items="array_values(array_filter([
         ['label' => 'Publikasi & PPID', 'href' => route('publikasi.index')],
-        $category ? ['label' => 'Warta kegiatan', 'href' => route('publikasi.berita.index')] : ['label' => 'Warta kegiatan'],
+        $category ? ['label' => 'Berita terkini', 'href' => route('publikasi.berita.index')] : ['label' => 'Berita terkini'],
         $category ? ['label' => $category->name] : null,
     ]))" />
 
     <section aria-labelledby="warta-title" class="py-10 sm:py-12">
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <h1 id="warta-title" data-animate="word-reveal" class="text-3xl font-bold text-charcoal sm:text-4xl">
-                {{ $category ? $category->name : 'Warta kegiatan' }}
+                {{ $category ? $category->name : 'Berita terkini' }}
             </h1>
             <p class="mt-3 max-w-2xl text-muted">
                 {{ $category ? 'Berita kategori ' . $category->name . ' dari Dinas Ketahanan Pangan dan Pertanian Kota Jayapura.' : 'Berita kegiatan Dinas Ketahanan Pangan dan Pertanian Kota Jayapura.' }}

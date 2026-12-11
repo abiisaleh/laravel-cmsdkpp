@@ -12,6 +12,17 @@ $site ??= \App\Support\SiteSettings::fromArray([]);
             <p class="mt-4 max-w-md text-sm leading-6 text-white/80">
                 Melayani masyarakat dan mendukung ketahanan pangan serta pembangunan pertanian di Kota Jayapura.
             </p>
+
+            <figure class="mt-6 flex max-w-lg items-start gap-4 rounded-lg border border-white/15 bg-white/5 p-4">
+                <img src="{{ asset('images/logo-kota-jayapura.png') }}" alt="" class="h-12 w-12 shrink-0 object-contain" width="48" height="48" loading="lazy">
+                <div>
+                    <figcaption class="text-xs font-semibold text-[#95D5B2]">Motto Pemerintah Kota Jayapura</figcaption>
+                    <blockquote class="mt-1.5">
+                        <p class="font-heading text-base font-bold italic leading-snug">“Hen Tecahi Yo Onomi T'mar Ni Hanased”</p>
+                        <p class="mt-1 text-sm leading-6 text-white/80">Satu hati membangun kota untuk kemuliaan Tuhan</p>
+                    </blockquote>
+                </div>
+            </figure>
         </div>
 
         <div>

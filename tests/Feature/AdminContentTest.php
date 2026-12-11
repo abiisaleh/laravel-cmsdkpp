@@ -1,18 +1,20 @@
 <?php
 
+use App\Filament\Pages\Beranda;
 use App\Models\Document;
 use App\Models\DocumentCategory;
-use App\Models\Flyer;
 use App\Models\Gallery;
 use App\Models\Page;
 use App\Models\PageCategory;
 use App\Models\Post;
 use App\Models\PostCategory;
+use App\Models\User;
 use App\Settings\GeneralSetting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
 
@@ -112,6 +114,9 @@ test('the PPID page lists published admin documents with a download link', funct
         ->assertSee('Laporan')
         ->assertSee('lakip-2025.pdf')
         ->assertSee('Unduh PDF')
+        ->assertSee('data-pdf-view', false)
+        ->assertSee('data-pdf-title="LAKIP DKPP Tahun 2025"', false)
+        ->assertSee('data-pdf-dialog', false)
         ->assertDontSee('Renstra draf');
 });
 
@@ -190,6 +195,9 @@ test('the homepage lists the latest published documents with download links', fu
         ->assertOk()
         ->assertSeeInOrder(['Dokumen terbaru', 'Dokumen baru', 'Dokumen lama'])
         ->assertSee('dokumen-baru.pdf')
+        ->assertSee('data-pdf-title="Dokumen baru"', false)
+        ->assertSee('data-pdf-dialog', false)
+        ->assertDontSee('Â·')
         ->assertDontSee('Dokumen draf');
 });
 
@@ -269,6 +277,41 @@ test('an album with several photos becomes one card with a slide and an indicato
         ->and(substr_count($html, 'data-active'))->toBe(1);
 });
 
+test('an album card links to its own page with the full description and every photo', function () {
+    Storage::fake('public');
+
+    $album = Gallery::query()->create(['title' => 'Panen cabai Koya', 'description' => "Paragraf pertama.\nParagraf kedua.", 'published_at' => today()]);
+    foreach (range(1, 2) as $number) {
+        $album->addMedia(UploadedFile::fake()->image("cabai-{$number}.jpg", 600, 900))->toMediaCollection('gallery-images');
+    }
+    Gallery::query()->create(['title' => 'Album lain terbit', 'published_at' => today()->subDay()]);
+
+    $this->get(route('galeri'))
+        ->assertOk()
+        ->assertSee('href="'.route('galeri.show', ['gallery' => $album]).'"', false)
+        ->assertSee('Lihat selengkapnya');
+
+    $this->get(route('galeri.show', ['gallery' => $album]))
+        ->assertOk()
+        ->assertSee('<h1', false)
+        ->assertSee('Panen cabai Koya')
+        ->assertSee("Paragraf pertama.\nParagraf kedua.")
+        ->assertSee('Panen cabai Koya, foto 1 dari 2')
+        ->assertSee('Panen cabai Koya, foto 2 dari 2')
+        ->assertSee('data-album-carousel', false)
+        ->assertSee('data-album-thumb="1"', false)
+        ->assertDontSee('data-gallery-album="'.$album->id.'"', false)
+        ->assertSee('Album lainnya')
+        ->assertSee('Album lain terbit');
+});
+
+test('a draft or unknown album page is not found', function () {
+    $draft = Gallery::query()->create(['title' => 'Album draf', 'published_at' => null]);
+
+    $this->get(route('galeri.show', ['gallery' => $draft]))->assertNotFound();
+    $this->get('/galeri/999999')->assertNotFound();
+});
+
 test('the gallery page shows an empty state without published albums', function () {
     $this->get(route('galeri'))
         ->assertOk()
@@ -305,75 +348,145 @@ test('the homepage shows an empty gallery state and the old gallery address redi
     $this->get('/publikasi-ppid/galeri')->assertRedirect('/galeri')->assertStatus(301);
 });
 
-test('the homepage shows only the images of published flyers, in admin order', function () {
-    Storage::fake('public');
+/**
+ * Simpan gambar flyer palsu seperti unggahan menu admin "Flayer & Pengumuman".
+ */
+function storeAdminFlyer(string $name, int $width, int $height): string
+{
+    return Storage::disk('public')->putFileAs('settings/flayers', UploadedFile::fake()->image($name, $width, $height), $name);
+}
 
-    $second = Flyer::query()->create(['title' => 'Flyer kedua', 'sort_order' => 2, 'published_at' => today()]);
-    $second->addMedia(UploadedFile::fake()->image('kedua.jpg', 1080, 1350))->toMediaCollection(Flyer::IMAGE_COLLECTION);
-
-    $first = Flyer::query()->create(['title' => 'Flyer pertama', 'link' => 'https://contoh.test/acara', 'sort_order' => 1, 'published_at' => today()]);
-    $first->addMedia(UploadedFile::fake()->image('pertama.jpg', 1080, 1350))->toMediaCollection(Flyer::IMAGE_COLLECTION);
-
-    $draft = Flyer::query()->create(['title' => 'Flyer draf', 'published_at' => null]);
-    $draft->addMedia(UploadedFile::fake()->image('draf.jpg', 1080, 1350))->toMediaCollection(Flyer::IMAGE_COLLECTION);
-
-    $this->get(route('home'))
-        ->assertOk()
-        ->assertSeeInOrder(['alt="Flyer pertama"', 'alt="Flyer kedua"'], false)
-        ->assertSee('href="https://contoh.test/acara"', false)
-        ->assertSee($second->getFirstMediaUrl(Flyer::IMAGE_COLLECTION), false)
-        ->assertSee($second->getFirstMediaUrl(Flyer::IMAGE_COLLECTION, 'preview'), false)
-        ->assertDontSee('<h3 class="mt-1 text-lg font-bold leading-snug text-charcoal">', false)
-        ->assertDontSee('Flyer draf')
-        ->assertDontSee('Belum ada flyer yang diterbitkan.');
-});
-
-test('flyer uploaded in admin settings shows first on the home page', function () {
-    Storage::fake('public');
-    Storage::disk('public')->putFileAs('settings', UploadedFile::fake()->image('flyer.jpg', 1080, 1350), 'flyer-admin.jpg');
-
+function setAdminFlyers(array $paths): void
+{
     $settings = app(GeneralSetting::class);
-    $settings->flayer = 'settings/flyer-admin.jpg';
+    $settings->flayer = $paths;
     $settings->save();
+}
 
-    $table = Flyer::query()->create(['title' => 'Flyer tabel', 'sort_order' => 1, 'published_at' => today()]);
-    $table->addMedia(UploadedFile::fake()->image('lebar.jpg', 1600, 900))->toMediaCollection(Flyer::IMAGE_COLLECTION);
+test('the homepage shows the flyers uploaded in admin, in admin order', function () {
+    Storage::fake('public');
+
+    $second = storeAdminFlyer('kedua.jpg', 1080, 1350);
+    $first = storeAdminFlyer('pertama.jpg', 1080, 1350);
+    setAdminFlyers([$first, $second]);
 
     $this->get(route('home'))
         ->assertOk()
         ->assertSeeInOrder([
-            'data-flyer-orientation="portrait"',
-            Storage::disk('public')->url('settings/flyer-admin.jpg'),
-            'width="1080" height="1350"',
-            'data-flyer-orientation="landscape"',
-            'alt="Flyer tabel"',
-        ], false);
+            Storage::disk('public')->url($first),
+            Storage::disk('public')->url($second),
+        ], false)
+        ->assertSee('data-gallery-album="flyer"', false)
+        ->assertSee('data-gallery-dialog', false)
+        ->assertDontSee('Belum ada flyer yang diterbitkan.');
 });
 
-test('missing settings flyer file is skipped', function () {
+test('the homepage opens an announcement popup with the admin flyers', function () {
     Storage::fake('public');
 
+    $first = storeAdminFlyer('survei.jpg', 1080, 1350);
+    $second = storeAdminFlyer('agenda.jpg', 1600, 900);
+    setAdminFlyers([$first, $second]);
+
+    $popup = Str::between($this->get(route('home'))->assertOk()->getContent(), '<dialog'."\n".'    data-announcement-dialog', '</dialog>');
+
+    expect($popup)
+        ->toContain('Jangan tampilkan lagi hari ini')
+        ->toContain('data-announcement-close')
+        ->toContain('data-announcement-next')
+        ->toContain('1 / 2');
+    expect(strpos($popup, Storage::disk('public')->url($first)))->toBeLessThan(strpos($popup, Storage::disk('public')->url($second)));
+});
+
+test('the announcement popup is not rendered when admin has no flyers', function () {
+    setAdminFlyers([]);
+
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertDontSee('data-announcement-dialog', false);
+});
+
+test('a flyer whose file is missing is skipped', function () {
+    Storage::fake('public');
+
+    setAdminFlyers(['settings/flayers/tidak-ada.jpg']);
+
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertDontSee('settings/flayers/tidak-ada.jpg')
+        ->assertSee('Belum ada flyer yang diterbitkan.');
+});
+
+test('the homepage banner shows the text, leaders and banners set in the admin Beranda page', function () {
+    Storage::fake('public');
+
+    $mayorPhoto = Storage::disk('public')->putFileAs('settings/pimpinan', UploadedFile::fake()->image('wali.jpg', 480, 640), 'wali.jpg');
+    $banner = Storage::disk('public')->putFileAs('settings/banners', UploadedFile::fake()->image('banner.jpg', 1600, 900), 'banner.jpg');
+
     $settings = app(GeneralSetting::class);
-    $settings->flayer = 'settings/tidak-ada.jpg';
+    $settings->hero_title = 'Judul beranda dari admin';
+    $settings->hero_subtitle = 'Subjudul beranda dari admin.';
+    $settings->mayor_name = 'Nama Wali Kota Uji';
+    $settings->mayor_photo = $mayorPhoto;
+    $settings->vice_mayor_name = 'Nama Wakil Uji';
+    $settings->vice_mayor_photo = 'settings/pimpinan/tidak-ada.jpg';
+    $settings->hero_banners = [$banner, 'settings/banners/tidak-ada.jpg'];
+    $settings->save();
+
+    $hero = Str::between($this->get(route('home'))->assertOk()->getContent(), 'id="beranda"', 'id="warta-terbaru-title"');
+
+    expect($hero)
+        ->toContain('Judul beranda dari admin')
+        ->toContain('Subjudul beranda dari admin.')
+        ->toContain('Nama Wali Kota Uji')
+        ->toContain(Storage::disk('public')->url($mayorPhoto))
+        ->toContain('Nama Wakil Uji')
+        ->toContain(Storage::disk('public')->url($banner))
+        ->not->toContain('tidak-ada.jpg')
+        ->not->toContain('Menjaga pangan, menumbuhkan masa depan.')
+        ->not->toContain('hero-jembatan-merah.jpg');
+});
+
+test('the admin Beranda page saves banner photos that are not exactly 16:9', function () {
+    Storage::fake('public');
+    $this->actingAs(User::factory()->create());
+
+    Livewire::test(Beranda::class)
+        ->fillForm([
+            'hero_title' => 'Judul uji',
+            'hero_subtitle' => 'Subjudul uji',
+            'mayor_name' => 'Wali Kota Uji',
+            'vice_mayor_name' => 'Wakil Uji',
+            'hero_banners' => [UploadedFile::fake()->image('hampir-persegi.jpg', 1000, 900)],
+        ])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect(app(GeneralSetting::class)->refresh()->hero_banners)->toHaveCount(1);
+});
+
+test('the homepage banner falls back to the default content when admin fields are empty', function () {
+    $settings = app(GeneralSetting::class);
+    $settings->hero_title = null;
+    $settings->hero_subtitle = null;
+    $settings->mayor_name = null;
+    $settings->hero_banners = [];
     $settings->save();
 
     $this->get(route('home'))
         ->assertOk()
-        ->assertDontSee('settings/tidak-ada.jpg')
-        ->assertSee('Belum ada flyer yang diterbitkan.');
+        ->assertSee('Menjaga pangan, menumbuhkan masa depan.')
+        ->assertSee('Dr. Abisai Rollo, S.H., M.H.')
+        ->assertSee('images/hero-jembatan-merah.jpg', false);
 });
 
 test('flyers keep their own shape in equal-height rows, nothing is cropped', function () {
     Storage::fake('public');
 
-    $landscape = Flyer::query()->create(['title' => null, 'sort_order' => 1, 'published_at' => today()]);
-    $landscape->addMedia(UploadedFile::fake()->image('lebar.jpg', 1600, 900))->toMediaCollection(Flyer::IMAGE_COLLECTION);
-
-    $portrait = Flyer::query()->create(['title' => 'Flyer tegak', 'sort_order' => 2, 'published_at' => today()]);
-    $portrait->addMedia(UploadedFile::fake()->image('tegak.jpg', 1080, 1350))->toMediaCollection(Flyer::IMAGE_COLLECTION);
-
-    expect($landscape->fresh()->isLandscape())->toBeTrue()
-        ->and($portrait->fresh()->isLandscape())->toBeFalse();
+    setAdminFlyers([
+        storeAdminFlyer('lebar.jpg', 1600, 900),
+        storeAdminFlyer('tegak.jpg', 1080, 1350),
+    ]);
 
     $response = $this->get(route('home'));
     $flyerSection = Str::between($response->getContent(), 'id="flyer-title"', '</section>');
@@ -385,11 +498,9 @@ test('flyers keep their own shape in equal-height rows, nothing is cropped', fun
         ->assertSeeInOrder([
             'data-flyer-orientation="landscape"',
             'style="--flyer-ratio: 1.7778"',
-            'alt="Flyer pengumuman DKPP Kota Jayapura"',
             'width="1600" height="900"',
             'data-flyer-orientation="portrait"',
             'style="--flyer-ratio: 0.8"',
-            'alt="Flyer tegak"',
             'width="1080" height="1350"',
         ], false);
 });

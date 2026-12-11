@@ -48,6 +48,7 @@ function resetNavigationState() {
     menuButton.setAttribute('aria-expanded', 'false');
     menuButton.setAttribute('aria-label', 'Buka navigasi');
     navigation.classList.add('hidden');
+    window.dkppScrollControl?.resume('mobile-navigation');
 }
 
 function initializeNavigation() {
@@ -66,6 +67,14 @@ function initializeNavigation() {
         menuButton.setAttribute('aria-expanded', String(open));
         menuButton.setAttribute('aria-label', open ? 'Tutup navigasi' : 'Buka navigasi');
         navigation.classList.toggle('hidden', !open);
+
+        // Header ikut menempel saat digulir, jadi selama menu ponsel terbuka halaman di belakangnya dikunci
+        // dan hanya isi menu yang bisa digulir (data-lenis-prevent pada <nav>).
+        if (open) {
+            window.dkppScrollControl?.pause('mobile-navigation');
+        } else {
+            window.dkppScrollControl?.resume('mobile-navigation');
+        }
     };
 
     const closeNavigation = () => {
@@ -133,6 +142,13 @@ function initializeNavigation() {
         setMobileNavigation(true);
     });
 
+    // Menu ponsel yang masih terbuka ditutup saat layar melebar ke tampilan desktop, agar kunci gulir ikut lepas.
+    window.matchMedia('(min-width: 64rem)').addEventListener('change', (event) => {
+        if (event.matches) {
+            closeNavigation();
+        }
+    });
+
     navigation.querySelectorAll('.nav-dropdown-menu a').forEach((link) => {
         link.addEventListener('click', closeNavigation);
     });
@@ -153,7 +169,12 @@ function initializeNavigation() {
         }
     });
 
-    window.addEventListener('scroll', closeNavigation, { passive: true });
+    // Menggulir halaman hanya menutup dropdown desktop; menu ponsel tetap terbuka sampai ditutup pengguna.
+    window.addEventListener('scroll', () => {
+        if (menuButton.getAttribute('aria-expanded') !== 'true') {
+            setActiveDropdown(null);
+        }
+    }, { passive: true });
 
     navigation.addEventListener('keydown', (event) => {
         const target = event.target instanceof Element ? event.target : null;
@@ -483,6 +504,7 @@ function initializeGalleryLightbox() {
     const thumbnails = dialog.querySelector('[data-gallery-thumbnails]');
     const prevButton = dialog.querySelector('[data-gallery-prev]');
     const nextButton = dialog.querySelector('[data-gallery-next]');
+    const originalLink = dialog.querySelector('[data-gallery-original]');
     let album = [];
     let index = 0;
     let opener = null;
@@ -496,6 +518,11 @@ function initializeGalleryLightbox() {
         image.classList.add('is-entering');
         image.src = item.href;
         image.alt = item.querySelector('img')?.alt ?? '';
+
+        if (originalLink) {
+            originalLink.href = item.href;
+        }
+
         caption.textContent = item.dataset.caption ?? '';
         position.textContent = album.length > 1 ? `Foto ${item.dataset.position ?? `${index + 1} dari ${album.length}`}` : '';
         description.textContent = item.dataset.description ?? '';
@@ -551,8 +578,9 @@ function initializeGalleryLightbox() {
     nextButton.addEventListener('click', () => show(index + 1));
     dialog.querySelector('[data-gallery-close]').addEventListener('click', () => dialog.close());
 
+    // Klik di area gelap mana pun (bukan gambar atau tombol) menutup penampil.
     dialog.addEventListener('click', (event) => {
-        if (event.target === dialog) {
+        if (event.target === dialog || event.target.hasAttribute('data-gallery-backdrop')) {
             dialog.close();
         }
     });
@@ -577,6 +605,260 @@ function initializeGalleryLightbox() {
         const slideshow = opener?.closest('[data-gallery-slideshow]');
         slideshow?.dispatchEvent(new CustomEvent('gallery:goto', { detail: { index } }));
         (slideshow?.querySelector('[data-gallery-slide][data-active]') ?? opener)?.focus();
+    });
+}
+
+// Pop-up penampil PDF: tautan [data-pdf-view] membuka dokumen di halaman yang sama, bukan tab baru.
+function initializePdfViewer() {
+    const dialog = document.querySelector('[data-pdf-dialog]');
+
+    if (!dialog || typeof dialog.showModal !== 'function') {
+        return;
+    }
+
+    const frame = dialog.querySelector('[data-pdf-frame]');
+    const title = dialog.querySelector('[data-pdf-title]');
+    const meta = dialog.querySelector('[data-pdf-meta]');
+    const download = dialog.querySelector('[data-pdf-download]');
+    const openInTab = dialog.querySelector('[data-pdf-open]');
+    const loading = dialog.querySelector('[data-pdf-loading]');
+    let opener = null;
+
+    document.querySelectorAll('[data-pdf-view]').forEach((link) => {
+        link.addEventListener('click', (event) => {
+            event.preventDefault();
+            opener = link;
+            title.textContent = link.dataset.pdfTitle ?? '';
+            meta.textContent = link.dataset.pdfMeta ?? '';
+            frame.title = `Dokumen: ${link.dataset.pdfTitle ?? ''}`;
+            download.href = link.href;
+            download.setAttribute('download', link.dataset.pdfFilename ?? '');
+            openInTab.href = link.href;
+            loading.hidden = false;
+            frame.src = `${link.href}#view=FitH`;
+            dialog.showModal();
+            window.dkppScrollControl?.pause('pdf-dialog');
+        });
+    });
+
+    frame.addEventListener('load', () => {
+        loading.hidden = frame.src === 'about:blank' ? false : true;
+    });
+
+    dialog.querySelector('[data-pdf-close]').addEventListener('click', () => dialog.close());
+
+    dialog.addEventListener('click', (event) => {
+        if (event.target === dialog) {
+            dialog.close();
+        }
+    });
+
+    dialog.addEventListener('close', () => {
+        frame.src = 'about:blank';
+        window.dkppScrollControl?.resume('pdf-dialog');
+        opener?.focus();
+    });
+}
+
+// Header menempel: tandai `data-scrolled` setelah halaman digulir agar header berbayang.
+function initializeStickyHeader() {
+    const header = document.getElementById('dkpp-site-header');
+
+    if (!header || header.dataset.stickyReady) {
+        return;
+    }
+
+    header.dataset.stickyReady = 'true';
+
+    const update = () => {
+        header.toggleAttribute('data-scrolled', window.scrollY > 24);
+    };
+
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+}
+
+// Pop-up pengumuman Beranda: flyer admin tampil saat situs dibuka, sekali per sesi peramban.
+// Centang "Jangan tampilkan lagi hari ini" menyembunyikannya sampai tanggal berganti.
+function initializeAnnouncementPopup() {
+    const dialog = document.querySelector('[data-announcement-dialog]');
+
+    if (!dialog || typeof dialog.showModal !== 'function') {
+        return;
+    }
+
+    const today = new Date().toLocaleDateString('sv');
+    const hiddenUntilKey = 'dkpp-announcement-hidden-on';
+    const seenThisSessionKey = 'dkpp-announcement-seen';
+    const storage = (type) => {
+        try {
+            return window[type];
+        } catch {
+            return null;
+        }
+    };
+
+    if (storage('localStorage')?.getItem(hiddenUntilKey) === today || storage('sessionStorage')?.getItem(seenThisSessionKey)) {
+        return;
+    }
+
+    const slides = Array.from(dialog.querySelectorAll('[data-announcement-slide]'));
+    const counter = dialog.querySelector('[data-announcement-counter]');
+    const hideToday = dialog.querySelector('[data-announcement-hide-today]');
+    let currentIndex = 0;
+
+    const showSlide = (index) => {
+        currentIndex = (index + slides.length) % slides.length;
+        slides.forEach((slide, slideIndex) => {
+            slide.hidden = slideIndex !== currentIndex;
+        });
+
+        if (counter) {
+            counter.textContent = `${currentIndex + 1} / ${slides.length}`;
+        }
+    };
+
+    dialog.querySelector('[data-announcement-prev]')?.addEventListener('click', () => showSlide(currentIndex - 1));
+    dialog.querySelector('[data-announcement-next]')?.addEventListener('click', () => showSlide(currentIndex + 1));
+    dialog.querySelector('[data-announcement-close]').addEventListener('click', () => dialog.close());
+
+    dialog.addEventListener('keydown', (event) => {
+        if (slides.length > 1 && event.key === 'ArrowLeft') {
+            showSlide(currentIndex - 1);
+        } else if (slides.length > 1 && event.key === 'ArrowRight') {
+            showSlide(currentIndex + 1);
+        }
+    });
+
+    dialog.addEventListener('click', (event) => {
+        if (event.target === dialog) {
+            dialog.close();
+        }
+    });
+
+    dialog.addEventListener('close', () => {
+        storage('sessionStorage')?.setItem(seenThisSessionKey, '1');
+
+        if (hideToday?.checked) {
+            storage('localStorage')?.setItem(hiddenUntilKey, today);
+        }
+
+        window.dkppScrollControl?.resume('announcement-dialog');
+    });
+
+    window.setTimeout(() => {
+        if (document.querySelector('dialog[open]')) {
+            return;
+        }
+
+        dialog.showModal();
+        dialog.querySelector('[data-announcement-close]').focus();
+        window.dkppScrollControl?.pause('announcement-dialog');
+    }, 600);
+}
+
+// Slider foto halaman detail album: geser, tombol, panah keyboard, dan thumbnail saling sinkron.
+function initializeAlbumCarousels() {
+    document.querySelectorAll('[data-album-carousel]').forEach((carousel) => {
+        const track = carousel.querySelector('[data-album-track]');
+        const slides = Array.from(track.querySelectorAll('[data-album-slide]'));
+        const previous = carousel.querySelector('[data-album-prev]');
+        const next = carousel.querySelector('[data-album-next]');
+        const counter = carousel.querySelector('[data-album-counter]');
+        const thumbnails = Array.from(carousel.parentElement.querySelectorAll('[data-album-thumb]'));
+        let current = 0;
+        let frame = null;
+
+        if (slides.length < 2) {
+            return;
+        }
+
+        const update = () => {
+            current = Math.round(track.scrollLeft / track.clientWidth);
+            counter.textContent = `${current + 1} / ${slides.length}`;
+            previous.disabled = current === 0;
+            next.disabled = current === slides.length - 1;
+
+            thumbnails.forEach((thumbnail, index) => {
+                if (index === current) {
+                    thumbnail.setAttribute('aria-current', 'true');
+                    thumbnail.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+                } else {
+                    thumbnail.removeAttribute('aria-current');
+                }
+            });
+        };
+
+        const goTo = (index) => {
+            const target = Math.max(0, Math.min(slides.length - 1, index));
+            track.scrollTo({ left: target * track.clientWidth });
+        };
+
+        previous.addEventListener('click', () => goTo(current - 1));
+        next.addEventListener('click', () => goTo(current + 1));
+        thumbnails.forEach((thumbnail) => {
+            thumbnail.addEventListener('click', () => goTo(Number(thumbnail.dataset.albumThumb)));
+        });
+
+        track.addEventListener('keydown', (event) => {
+            if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+                event.preventDefault();
+                goTo(current + (event.key === 'ArrowRight' ? 1 : -1));
+            }
+        });
+
+        track.addEventListener('scroll', () => {
+            cancelAnimationFrame(frame);
+            frame = requestAnimationFrame(update);
+        }, { passive: true });
+
+        // Mouse: klik-tahan lalu tarik untuk menggeser (sentuh/trackpad sudah bisa bawaan browser).
+        let dragStartX = null;
+        let dragStartScroll = 0;
+
+        track.addEventListener('pointerdown', (event) => {
+            if (event.pointerType !== 'mouse' || event.button !== 0) {
+                return;
+            }
+
+            dragStartX = event.clientX;
+            dragStartScroll = track.scrollLeft;
+            track.style.scrollSnapType = 'none';
+            track.style.scrollBehavior = 'auto';
+            track.style.cursor = 'grabbing';
+            track.setPointerCapture(event.pointerId);
+        });
+
+        track.addEventListener('pointermove', (event) => {
+            if (dragStartX !== null) {
+                track.scrollLeft = dragStartScroll - (event.clientX - dragStartX);
+            }
+        });
+
+        const endDrag = (event) => {
+            if (dragStartX === null) {
+                return;
+            }
+
+            const distance = event.clientX - dragStartX;
+            const startIndex = Math.round(dragStartScroll / track.clientWidth);
+            dragStartX = null;
+            track.style.cursor = '';
+            track.style.scrollBehavior = '';
+            // Tarikan lebih dari 60px berpindah satu foto; kurang dari itu kembali ke foto semula.
+            const target = Math.abs(distance) > 60 ? startIndex + (distance < 0 ? 1 : -1) : startIndex;
+            goTo(target);
+            setTimeout(() => {
+                track.style.scrollSnapType = '';
+            }, 400);
+        };
+
+        track.addEventListener('pointerup', endDrag);
+        track.addEventListener('pointercancel', endDrag);
+
+        // Saat lebar berubah, tetap di foto yang sama.
+        window.addEventListener('resize', () => goTo(current));
+        update();
     });
 }
 
@@ -608,6 +890,10 @@ function initializePageScripts() {
     initializeTicketTracking();
     initializeGallerySlideshows();
     initializeGalleryLightbox();
+    initializeAlbumCarousels();
+    initializePdfViewer();
+    initializeAnnouncementPopup();
+    initializeStickyHeader();
 
     import('./animations.js')
         .then(({ initializeAnimations }) => initializeAnimations())
@@ -645,35 +931,6 @@ function initializePageScripts() {
                 }
             });
     }
-
-    if (!document.querySelector('[data-production-doughnut]')) {
-        return;
-    }
-
-    import('./data.js')
-        .then(({ initializeDataPage }) => initializeDataPage())
-        .catch((error) => {
-            console.error('Modul data dan kinerja gagal dimuat.', error);
-
-            document.querySelectorAll('[data-chart-status]').forEach((status) => {
-                status.dataset.state = 'error';
-                status.setAttribute('role', 'alert');
-                status.setAttribute('aria-live', 'assertive');
-                status.setAttribute('aria-busy', 'false');
-                status.hidden = false;
-
-                const title = status.querySelector('[data-state-title]');
-                const message = status.querySelector('[data-state-message]');
-
-                if (title) {
-                    title.textContent = 'Grafik tidak dapat dimuat';
-                }
-
-                if (message) {
-                    message.textContent = 'Terjadi kesalahan saat menyiapkan data. Silakan muat ulang halaman.';
-                }
-            });
-        });
 }
 
 if (document.readyState === 'loading') {

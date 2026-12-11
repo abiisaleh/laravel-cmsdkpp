@@ -40,11 +40,6 @@ Route::middleware(AppendPortalSharedData::class)->group(function (): void {
         ->where('slug', implode('|', PortalPageController::unitRouteSlugs()))
         ->name('bidang.show');
 
-    Route::redirect('/data-kinerja', '/data-kinerja/statistik-komoditas')->name('data-kinerja.index');
-    Route::prefix('data-kinerja')->name('data-kinerja.')->group(function () {
-        Route::get('/statistik-komoditas', [PortalPageController::class, 'statistics'])->name('statistik-komoditas');
-        Route::get('/capaian-kinerja', [PortalPageController::class, 'performance'])->name('capaian-kinerja');
-    });
     Route::get('/data-sektoral/peta-sebaran', PetaSebaranController::class)->name('data-sektoral.peta-sebaran');
 
     Route::get('/layanan-publik', [PortalPageController::class, 'serviceIndex'])->name('layanan.index');
@@ -80,6 +75,9 @@ Route::middleware(AppendPortalSharedData::class)->group(function (): void {
         ->name('regulasi.show');
 
     Route::get('/galeri', [PortalPageController::class, 'gallery'])->name('galeri');
+    Route::get('/galeri/{gallery}', [PortalPageController::class, 'galleryShow'])
+        ->whereNumber('gallery')
+        ->name('galeri.show');
 
     Route::view('/kontak', 'pages.kontak')->name('kontak');
 });

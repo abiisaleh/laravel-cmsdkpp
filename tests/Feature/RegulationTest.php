@@ -20,12 +20,12 @@ function createRegulation(array $attributes = []): Regulation
     ]);
 }
 
-test('every regulation category appears in the navigation and opens its page', function () {
-    $response = $this->get(route('home'))->assertSee('id="regulasi-menu"', false);
+test('regulations are no longer in the navbar but each category page still opens', function () {
+    $this->get(route('home'))
+        ->assertDontSee('id="regulasi-menu"', false)
+        ->assertDontSee(route('regulasi.show', ['category' => 'undang-undang']), false);
 
     foreach (Regulation::CATEGORIES as $slug => $label) {
-        $response->assertSee(route('regulasi.show', ['category' => $slug]), false);
-
         $this->get(route('regulasi.show', ['category' => $slug]))
             ->assertOk()
             ->assertSee($label);
@@ -48,6 +48,9 @@ test('regulation page lists published files of its own category with view and do
         ->assertSee('Tentang Pangan')
         ->assertSee('download="uu-18-2012.pdf"', false)
         ->assertSee('target="_blank"', false)
+        ->assertSee('data-pdf-view', false)
+        ->assertSee('data-pdf-title="Tentang Pangan"', false)
+        ->assertSee('data-pdf-dialog', false)
         ->assertDontSee('Draf belum terbit')
         ->assertDontSee('Surat edaran lain');
 });

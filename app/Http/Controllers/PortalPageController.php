@@ -67,9 +67,9 @@ class PortalPageController extends Controller
     {
         $organization = OrganizationUnit::query()
             ->with([
-                'positions',
-                'children.positions.children',
-                'children.children.positions.children',
+                'positions.media',
+                'children.positions.media',
+                'children.children.positions.media',
             ])
             ->where('slug', 'dkpp')
             ->firstOrFail();
@@ -119,28 +119,26 @@ class PortalPageController extends Controller
         return view('pages.profil.halaman', compact('page'));
     }
 
-    public function statistics(): View
-    {
-        return view('pages.data-kinerja.statistik-komoditas', [
-            'lppd' => config('portal.lppd_2025'),
-            'dataProduksiTerverifikasi' => [],
-        ]);
-    }
-
-    public function performance(): View
-    {
-        return view('pages.data-kinerja.capaian-kinerja', [
-            'lppd' => config('portal.lppd_2025'),
-        ]);
-    }
-
     /**
      * Daftar dokumen terbit dengan filter gabungan: `q` (judul, deskripsi, atau kategori),
      * `tahun`, `bulan`, dan `tanggal` (YYYY-MM-DD) terhadap tanggal terbit. Nilai filter
      * yang tidak valid diabaikan agar tautan lama atau ketikan keliru tidak memunculkan galat.
      */
-    public function documents(Request $request, ?string $category = null): View
+    public function documents(Request $request, ?string $category = null): View|RedirectResponse
     {
+        // Pilihan "Jenis dokumen" di formulir filter (`jenis`) dibuka sebagai halaman jenis itu;
+        // filter lain ikut terbawa. Jenis kosong atau tidak dikenal berarti semua dokumen.
+        if ($request->has('jenis')) {
+            $selectedType = $request->query('jenis');
+            $otherFilters = collect($request->query())->except(['jenis', 'page'])->filter(fn ($value) => is_string($value) && $value !== '')->all();
+            $isKnownType = is_string($selectedType) && $selectedType !== ''
+                && DocumentCategory::query()->where('slug', $selectedType)->exists();
+
+            return redirect()->to($isKnownType
+                ? route('publikasi.dokumen.kategori', ['category' => $selectedType, ...$otherFilters])
+                : route('publikasi.dokumen', $otherFilters));
+        }
+
         // Halaman per jenis dokumen (Renstra, LAKIP, ...): /publikasi-ppid/dokumen/{slug}.
         $currentCategory = $category === null
             ? null
@@ -170,7 +168,7 @@ class PortalPageController extends Controller
                         ->orWhereHas('documentCategory', fn (Builder $category) => $category->whereRaw('LOWER(name) LIKE ?', [$keyword]));
                 });
             })
-            ->when($filters['tahun'] !== '', fn (Builder $query) => $query->whereYear('published_at', $filters['tahun']))
+            ->when($filters['tahun'] !== '', fn (Builder $query) => $query->where('year', (int) $filters['tahun']))
             ->when($filters['bulan'] !== '', fn (Builder $query) => $query->whereMonth('published_at', $filters['bulan']))
             ->when($filters['tanggal'] !== '', fn (Builder $query) => $query->whereDate('published_at', $filters['tanggal']))
             ->orderByDesc('published_at')
@@ -178,15 +176,12 @@ class PortalPageController extends Controller
             ->paginate(10)
             ->withQueryString();
 
-        // Pilihan tahun hanya dari tahun terbit yang benar-benar ada, terbaru lebih dulu.
-        $years = Document::query()
-            ->published()
-            ->when($categoryIds, fn (Builder $query) => $query->whereIn('document_category_id', $categoryIds))
-            ->pluck('published_at')
-            ->map(fn ($date) => $date->format('Y'))
-            ->unique()
-            ->sortDesc()
-            ->values();
+        // Pilihan tahun dokumen: dari tahun terbaru mundur minimal sepuluh tahun, diperluas bila ada
+        // dokumen yang lebih lama/lebih baru, supaya pengunjung selalu bisa memilih tahun.
+        $documentYears = Document::query()->published()->whereNotNull('year')->pluck('year')->map(fn ($year): int => (int) $year);
+        $newestYear = max(now()->year, $documentYears->max() ?? 0);
+        $oldestYear = min(now()->year - 9, $documentYears->min() ?? PHP_INT_MAX);
+        $years = collect(range($newestYear, $oldestYear))->map(fn (int $year): string => (string) $year);
 
         return view('pages.publikasi-ppid.dokumen', [
             'currentCategory' => $currentCategory,
@@ -195,7 +190,6 @@ class PortalPageController extends Controller
             'hasFilters' => collect($filters)->contains(fn (string $value) => $value !== ''),
             'years' => $years,
             'months' => self::MONTHS,
-            'budget' => config('portal.lppd_2025.budget'),
         ]);
     }
 
@@ -220,6 +214,27 @@ class PortalPageController extends Controller
                 ->orderByDesc('published_at')
                 ->orderByDesc('id')
                 ->paginate(9),
+        ]);
+    }
+
+    /** Halaman lengkap satu album: judul, keterangan penuh, dan semua foto. Album draf tidak bisa dibuka. */
+    public function galleryShow(int $gallery): View
+    {
+        $album = Gallery::query()
+            ->published()
+            ->with('media')
+            ->findOrFail($gallery);
+
+        return view('pages.galeri-detail', [
+            'gallery' => $album,
+            'otherGalleries' => Gallery::query()
+                ->published()
+                ->with('media')
+                ->whereKeyNot($album->getKey())
+                ->orderByDesc('published_at')
+                ->orderByDesc('id')
+                ->limit(3)
+                ->get(),
         ]);
     }
 
@@ -292,9 +307,12 @@ class PortalPageController extends Controller
 
         $unit = OrganizationUnit::query()
             ->with([
-                'positions.children',
-                'children.positions.children',
-                'children.children.positions.children',
+                'positions.media',
+                'positions.children.media',
+                'children.positions.media',
+                'children.positions.children.media',
+                'children.children.positions.media',
+                'children.children.positions.children.media',
             ])
             ->where('slug', $slug)
             ->whereIn('slug', self::UNIT_SLUGS)

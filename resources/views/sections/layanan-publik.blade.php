@@ -1,7 +1,7 @@
 <section id="pengajuan-daring" aria-labelledby="layanan-title" class="bg-white py-14 sm:py-18">
     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div class="max-w-3xl">
-            <p class="text-xs font-bold uppercase tracking-[0.18em] text-ochre">Melayani masyarakat</p>
+            <p class="text-sm font-semibold text-leaf">Melayani masyarakat</p>
             <h1 id="layanan-title" data-animate="word-reveal" class="mt-3 text-3xl font-extrabold tracking-tight text-forest-emerald sm:text-4xl">Pengajuan layanan daring</h1>
             <p class="mt-4 text-base leading-7 text-charcoal/70">
                 Ajukan permohonan layanan DKPP secara daring dan simpan nomor tiket untuk memantau statusnya.
@@ -27,7 +27,7 @@
 
         <div class="mt-10 grid gap-8 lg:grid-cols-[0.85fr_1.15fr]">
             <div data-animate="card" class="bg-forest-emerald p-6 text-white sm:p-8">
-                <p class="text-xs font-bold uppercase tracking-[0.16em] text-ochre">Informasi pengajuan</p>
+                <p class="text-sm font-semibold text-leaf">Informasi pengajuan</p>
                 <h3 class="mt-3 text-2xl font-extrabold">Satu tiket untuk memantau permohonan Anda.</h3>
                 <p class="mt-4 text-sm leading-6 text-white/75">
                     Isikan kontak yang dapat dihubungi dan uraikan kebutuhan layanan dengan jelas. Nomor tiket dibuat otomatis setelah formulir valid.
@@ -103,7 +103,7 @@
     <dialog data-ticket-dialog aria-labelledby="ticket-dialog-title" class="w-[calc(100%-2rem)] max-w-lg rounded-sm border-0 bg-sand p-0 text-charcoal shadow-2xl backdrop:bg-charcoal/60">
         <div class="flex items-start justify-between gap-4 border-b border-forest-emerald/10 p-5 sm:p-6">
             <div>
-                <p class="text-xs font-bold uppercase tracking-[0.16em] text-ochre">Pelacakan</p>
+                <p class="text-sm font-semibold text-leaf">Pelacakan</p>
                 <h2 id="ticket-dialog-title" class="mt-2 text-xl font-extrabold text-forest-emerald">Lacak status tiket</h2>
             </div>
             <button type="button" data-ticket-close aria-label="Tutup dialog" class="rounded-sm px-3 py-1 text-2xl leading-none text-charcoal/60 hover:bg-forest-emerald/5 focus:outline-none focus:ring-2 focus:ring-ochre">&times;</button>
@@ -119,7 +119,7 @@
                     </button>
                 </div>
             </form>
-            <div data-ticket-result role="status" aria-live="polite" class="mt-4 hidden border-l-2 border-ochre bg-white p-4 text-sm leading-6"></div>
+            <div data-ticket-result role="status" aria-live="polite" class="mt-4 hidden border-l-2 border-leaf bg-white p-4 text-sm leading-6"></div>
         </div>
     </dialog>
 </section>

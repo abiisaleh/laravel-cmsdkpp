@@ -21,7 +21,7 @@ $resetUrl = route('regulasi.show', ['category' => $category]);
 <section aria-labelledby="regulasi-title" class="py-10 sm:py-12">
     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div class="max-w-3xl">
-            <p class="text-xs font-bold uppercase tracking-[0.18em] text-ochre">Regulasi</p>
+            <p class="text-sm font-semibold text-leaf">Regulasi</p>
             <h1 id="regulasi-title" data-animate="word-reveal" class="mt-3 text-3xl font-bold text-charcoal sm:text-4xl">{{ $categoryLabel }}</h1>
             <p class="mt-3 text-muted">Dasar hukum penyelenggaraan urusan pangan dan pertanian. Buka dokumen untuk membacanya di peramban, atau unduh untuk disimpan.</p>
         </div>
@@ -99,8 +99,21 @@ $resetUrl = route('regulasi.show', ['category' => $category]);
 
                         @if ($file)
                         <div class="flex shrink-0 flex-wrap items-center gap-2">
-                            <a href="{{ $file->getUrl() }}" target="_blank" rel="noopener" class="inline-flex min-h-11 items-center rounded-md border border-forest-emerald px-4 text-sm font-semibold text-forest-emerald hover:bg-forest-emerald/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-harvest">
-                                Lihat<span class="sr-only"> {{ $regulation->numberLabel() }} (membuka tab baru)</span>
+                            {{-- PDF dibuka di pop-up pada halaman ini (x-pdf-viewer); jenis file lain membuka tab baru. --}}
+                            <a
+                                href="{{ $file->getUrl() }}"
+                                target="_blank"
+                                rel="noopener"
+                                @if (strtolower(pathinfo($file->file_name, PATHINFO_EXTENSION)) === 'pdf')
+                                data-pdf-view
+                                data-pdf-title="{{ $regulation->title }}"
+                                data-pdf-meta="{{ $categoryLabel }} · {{ $regulation->numberLabel() }} · {{ $file->human_readable_size }}"
+                                data-pdf-filename="{{ $file->file_name }}"
+                                @endif
+                                class="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-forest-emerald px-4 text-sm font-semibold text-forest-emerald hover:bg-forest-emerald/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-harvest"
+                            >
+                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
+                                Lihat<span class="sr-only"> {{ $regulation->numberLabel() }}</span>
                             </a>
                             <a href="{{ $file->getUrl() }}" download="{{ $file->file_name }}" class="inline-flex min-h-11 items-center gap-1 rounded-md bg-forest-emerald px-4 text-sm font-semibold text-white hover:bg-forest-deep focus:outline-none focus-visible:ring-2 focus-visible:ring-harvest">
                                 Unduh {{ strtoupper(pathinfo($file->file_name, PATHINFO_EXTENSION)) }}
@@ -120,11 +133,13 @@ $resetUrl = route('regulasi.show', ['category' => $category]);
                     {{ $regulations->links() }}
                 </div>
                 @endif
+
+                <x-pdf-viewer />
                 @elseif ($hasFilters)
                 <div class="mt-4 rounded-lg border border-dashed border-slate-300 bg-white p-6">
                     <p class="font-semibold text-charcoal">Tidak ada {{ $categoryLabel }} yang cocok dengan pencarian Anda.</p>
                     <p class="mt-1 text-sm text-muted">Coba kata kunci lain atau pilih tahun yang berbeda.</p>
-                    <a href="{{ $resetUrl }}" class="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-forest-emerald underline decoration-harvest underline-offset-4 hover:text-forest-deep focus:outline-none focus-visible:ring-2 focus-visible:ring-harvest">
+                    <a href="{{ $resetUrl }}" class="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-forest-emerald underline decoration-leaf/40 underline-offset-4 hover:text-forest-deep focus:outline-none focus-visible:ring-2 focus-visible:ring-harvest">
                         Tampilkan semua {{ $categoryLabel }}
                     </a>
                 </div>

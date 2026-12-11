@@ -18,16 +18,34 @@
     data-organization-unit="{{ $unit->slug }}"
     data-animate="card"
     @class([
-        'min-w-0 border p-4 sm:p-5',
-        'border-forest-emerald/20 bg-white' => ! $nested,
-        'border-ochre/30 bg-sand' => $nested,
+        'min-w-0 rounded-xl border',
+        'border-forest-emerald/15 bg-white p-5 shadow-[0_1px_2px_rgb(15_23_42/0.04)]' => ! $nested,
+        'border-forest-emerald/12 bg-sand p-4' => $nested,
     ])
 >
-    <header>
-        <p class="text-[0.65rem] font-bold uppercase tracking-[0.14em] text-ochre">{{ $unitTypeLabel }}</p>
-        <h2 class="mt-2 text-base font-extrabold leading-6 text-forest-emerald">{{ $unit->name }}</h2>
-        <p class="mt-2 text-xs leading-5 text-charcoal/65">{{ $unit->summary }}</p>
+    <header class="flex items-start justify-between gap-3">
+        <div class="min-w-0">
+            <p class="text-xs font-semibold text-leaf">{{ $unitTypeLabel }}</p>
+            <h2 @class([
+                'mt-1.5 font-extrabold leading-snug text-forest-emerald',
+                'text-base' => ! $nested,
+                'text-sm' => $nested,
+            ])>{{ $unit->name }}</h2>
+        </div>
+        @if ($unit->slug !== 'kelompok-jabatan-fungsional')
+            <a
+                href="{{ route('bidang.show', ['slug' => $unit->slug]) }}"
+                class="inline-grid h-8 w-8 shrink-0 place-items-center rounded-full border border-forest-emerald/15 text-forest-emerald hover:bg-forest-emerald hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-leaf"
+                aria-label="Lihat profil {{ $unit->name }}"
+                title="Lihat profil unit"
+            >
+                <svg class="h-4 w-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M7.5 5l5 5-5 5" /></svg>
+            </a>
+        @endif
     </header>
+    @if ($unit->summary)
+        <p class="mt-2 text-xs leading-5 text-charcoal/60">{{ $unit->summary }}</p>
+    @endif
 
     @if ($unitHead)
         <div class="mt-4">
@@ -39,11 +57,11 @@
         </div>
 
         @if ($unitMembers->isNotEmpty())
-            <div class="mt-4 border-t border-forest-emerald/10 pt-4">
-                <h3 class="text-xs font-bold uppercase tracking-[0.1em] text-charcoal/65">Pejabat di bawah koordinasi</h3>
-                <div data-animate="card-group" class="mt-3 grid gap-3">
+            <div class="mt-4">
+                <h3 class="text-xs font-semibold text-charcoal/55">Pejabat di bawah koordinasi</h3>
+                <div data-animate="card-group" class="mt-1 divide-y divide-forest-emerald/10">
                     @foreach ($unitMembers as $position)
-                        <x-organization-position :position="$position" />
+                        <x-organization-position :position="$position" compact />
                     @endforeach
                 </div>
             </div>
@@ -51,22 +69,13 @@
     @endif
 
     @if ($unit->children->isNotEmpty())
-        <div class="mt-4 border-t border-forest-emerald/10 pt-4">
-            <h3 class="text-xs font-bold uppercase tracking-[0.1em] text-charcoal/65">Unit di bawah koordinasi</h3>
-            <div data-animate="card-group" class="mt-3 grid gap-3">
+        <div class="mt-4">
+            <h3 class="text-xs font-semibold text-charcoal/55">Unit di bawah koordinasi</h3>
+            <div data-animate="card-group" class="mt-2 grid gap-3">
                 @foreach ($unit->children as $child)
                     <x-organization-unit :unit="$child" nested />
                 @endforeach
             </div>
         </div>
-    @endif
-
-    @if ($unit->slug !== 'kelompok-jabatan-fungsional')
-        <a
-            href="{{ route('bidang.show', ['slug' => $unit->slug]) }}"
-            class="mt-4 inline-flex min-h-10 items-center text-xs font-bold text-forest-emerald underline decoration-ochre underline-offset-4 focus:outline-none focus:ring-2 focus:ring-ochre"
-        >
-            Lihat profil unit
-        </a>
     @endif
 </article>

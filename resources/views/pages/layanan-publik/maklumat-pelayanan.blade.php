@@ -11,7 +11,7 @@
 
     <section aria-labelledby="maklumat-title" class="bg-sand py-10 sm:py-14">
         <div class="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-            <p class="text-center text-xs font-bold uppercase tracking-[0.18em] text-ochre">Komitmen pelayanan</p>
+            <p class="text-center text-sm font-semibold text-leaf">Komitmen pelayanan</p>
 
             {{-- Piagam: bingkai ganda hijau-emas meniru dokumen resmi yang dipajang di ruang layanan. --}}
             <article data-animate="card" class="mt-4 border-2 border-forest-emerald bg-white p-2 shadow-sm">
