@@ -133,7 +133,7 @@ test('organization chart displays the complete supplied hierarchy and service ch
         ->assertSee('MARGRICE KRISTINA, S.Pt.')
         ->assertSee('organization-unit-filter', false)
         ->assertSee('Maklumat Pelayanan')
-        ->assertSee("Hen Tecahi Yo Onomi T'mar Ni Hanased", false);
+        ->assertSee('Hen Tecahi Yo Onomi');
 
     expect(substr_count($response->getContent(), 'data-organization-unit='))
         ->toBe(10);

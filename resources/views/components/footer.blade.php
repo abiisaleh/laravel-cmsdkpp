@@ -17,9 +17,13 @@ $site ??= \App\Support\SiteSettings::fromArray([]);
                 <img src="{{ asset('images/logo-kota-jayapura.png') }}" alt="" class="h-12 w-12 shrink-0 object-contain" width="48" height="48" loading="lazy">
                 <div>
                     <figcaption class="text-xs font-semibold text-[#95D5B2]">Motto Pemerintah Kota Jayapura</figcaption>
-                    <blockquote class="mt-1.5">
-                        <p class="font-heading text-base font-bold italic leading-snug">“Hen Tecahi Yo Onomi T'mar Ni Hanased”</p>
-                        <p class="mt-1 text-sm leading-6 text-white/80">Satu hati membangun kota untuk kemuliaan Tuhan</p>
+                    {{-- Motto dari admin (Pengaturan → Beranda → Motto Kota Jayapura); teks bawaan bila masih kosong. --}}
+                    <blockquote class="mt-1.5 text-sm leading-6 text-white/80 [&_em]:font-heading [&_em]:text-base [&_em]:font-bold [&_em]:text-white [&_strong]:text-white [&>*+*]:mt-1">
+                        @if (filled(strip_tags($footer['motto'] ?? '')))
+                        {!! str($footer['motto'])->sanitizeHtml() !!}
+                        @else
+                        <p><em>“Hen Tecahi Yo Onomi T'mar Ni Hanased”</em><br>Satu hati membangun kota untuk kemuliaan Tuhan</p>
+                        @endif
                     </blockquote>
                 </div>
             </figure>

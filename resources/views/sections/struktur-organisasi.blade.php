@@ -99,9 +99,15 @@
             <article data-animate="card" class="rounded-xl bg-leaf/5 p-6 sm:p-8">
                 <p class="text-sm font-semibold text-leaf">Identitas</p>
                 <h2 data-animate="word-reveal" class="mt-2 text-xl font-extrabold text-forest-emerald">Motto Kota Jayapura</h2>
-                <p class="mt-4 font-editorial text-sm leading-7 text-charcoal/75">
-                    “Hen Tecahi Yo Onomi T'mar Ni Hanased — Satu Hati Membangun Kota Untuk Kemuliaan Tuhan”
-                </p>            </article>
+                {{-- Motto dari admin (Pengaturan → Beranda → Motto Kota Jayapura); teks bawaan bila masih kosong. --}}
+                <blockquote class="mt-4 text-sm leading-7 text-charcoal/75 [&_em]:font-heading [&_em]:text-base [&_em]:font-bold [&_em]:text-forest-emerald [&>*+*]:mt-1">
+                    @if (filled(strip_tags($footer['motto'] ?? '')))
+                    {!! str($footer['motto'])->sanitizeHtml() !!}
+                    @else
+                    <p><em>“Hen Tecahi Yo Onomi T'mar Ni Hanased”</em><br>Satu hati membangun kota untuk kemuliaan Tuhan</p>
+                    @endif
+                </blockquote>
+            </article>
         </aside>
     </div>
 </section>

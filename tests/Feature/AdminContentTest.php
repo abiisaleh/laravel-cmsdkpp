@@ -10,6 +10,7 @@ use App\Models\Post;
 use App\Models\PostCategory;
 use App\Models\User;
 use App\Settings\GeneralSetting;
+use Database\Seeders\OrganizationSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -225,6 +226,23 @@ test('footer and contact page show the contact details from admin settings', fun
         ->assertSee('mailto:kontak@contoh.test', false)
         ->assertSee('Senin - Jumat, 08.00–16.00 WIT')
         ->assertSee('Situs Pemkot');
+});
+
+test('the motto set in admin appears in the footer and on the organization page, without unsafe html', function () {
+    $this->seed(OrganizationSeeder::class);
+
+    $settings = app(GeneralSetting::class);
+    $settings->motto = '<p><em>Motto uji coba</em><br>Baris kedua motto</p><script>alert(1)</script>';
+    $settings->save();
+
+    foreach ([route('home'), route('profil.struktur-organisasi')] as $url) {
+        $this->get($url)
+            ->assertOk()
+            ->assertSee('<em>Motto uji coba</em>', false)
+            ->assertSee('Baris kedua motto')
+            ->assertDontSee('<script>alert(1)</script>', false)
+            ->assertDontSee('Satu hati membangun kota untuk kemuliaan Tuhan');
+    }
 });
 
 test('the gallery page lists published albums with their photos', function () {
