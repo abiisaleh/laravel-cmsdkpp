@@ -23,6 +23,8 @@ class GeneralSetting extends Settings
 
     public ?array $hero_banners = [];
 
+    public ?string $motto = null;
+
     // Pengaturan Umum Lainnya
     public string $address;
 

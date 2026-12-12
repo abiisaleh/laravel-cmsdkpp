@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use App\Settings\GeneralSetting as SettingsGeneralSetting;
 use BackedEnum;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Pages\SettingsPage;
@@ -101,6 +102,26 @@ class Beranda extends SettingsPage
                             ->visibility('public')
                             ->helperText('Disarankan rasio 16:9 resolusi tinggi (foto lain tetap diterima; klik ikon pensil untuk memotong) • Geser untuk mengurutkan'),
                     ]),
+
+                Section::make('Motto Kota Jayapura')
+                    ->schema([
+                        RichEditor::make('motto')
+                            ->required()
+                            ->toolbarButtons([
+                                'bold',
+                                'italic',
+                                'underline',
+                                'strike',
+                                'h2',
+                                'h3',
+                                'bulletList',
+                                'orderedList',
+                                'blockquote',
+                                'undo',
+                                'redo',
+                            ]),
+                    ]),
+
             ]);
     }
 }

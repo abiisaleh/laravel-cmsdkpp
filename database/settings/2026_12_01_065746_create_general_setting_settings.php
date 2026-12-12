@@ -42,5 +42,11 @@ return new class extends SettingsMigration
             'images/hero-background.jfif',
             'images/hero-jembatan-merah.jpg',
         ]);
+
+        $this->migrator->add(
+            'general.motto',
+            '<p><em>&ldquo;Hen Tecahi Yo Onomi T&#39;mar Ni Hanased&rdquo;</em><br>Satu hati membangun kota untuk kemuliaan Tuhan</p>'
+        );
+
     }
 };

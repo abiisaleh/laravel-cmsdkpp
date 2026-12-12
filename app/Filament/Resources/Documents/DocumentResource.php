@@ -66,6 +66,17 @@ class DocumentResource extends Resource
                     ->label('Judul')
                     ->required()
                     ->maxLength(255),
+                Select::make('year')
+                    ->label('Tahun')
+                    ->options(function () {
+                        $years = range(now()->year + 1, now()->year - 100);
+                        $stringYears = array_map('strval', $years); // Ubah integer ke string
+
+                        return array_combine($stringYears, $stringYears);
+                    })
+                    ->default(now()->year)
+                    ->searchable()
+                    ->required(),
                 Textarea::make('description')
                     ->label('Deskripsi singkat')
                     ->helperText('Opsional. Ikut dicari saat pengunjung menelusuri dokumen di portal.')
@@ -105,17 +116,6 @@ class DocumentResource extends Resource
                                 $component->refreshSelectedOptionLabel();
                             }),
                     ]))
-                    ->required(),
-                Select::make('year')
-                    ->label('Tahun')
-                    ->options(function () {
-                        $years = range(now()->year + 1, now()->year - 100);
-                        $stringYears = array_map('strval', $years); // Ubah integer ke string
-
-                        return array_combine($stringYears, $stringYears);
-                    })
-                    ->default(now()->year)
-                    ->searchable()
                     ->required(),
                 DatePicker::make('published_at')
                     ->label('Tanggal publikasi')
