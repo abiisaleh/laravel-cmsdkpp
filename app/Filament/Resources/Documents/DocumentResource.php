@@ -6,6 +6,8 @@ use App\Filament\Resources\Documents\Pages\ManageDocuments;
 use App\Models\Document;
 use App\Models\DocumentCategory;
 use BackedEnum;
+use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -14,16 +16,14 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Table;
-use Filament\Schemas\Components\Utilities\Set;
-use Filament\Actions\Action;
-use Filament\Actions\ActionGroup;
-use Filament\Notifications\Notification;
 use Filament\Tables\Columns\ToggleColumn;
+use Filament\Tables\Table;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
@@ -127,6 +127,7 @@ class DocumentResource extends Resource
     {
         return $table
             ->recordTitleAttribute('title')
+            ->defaultSort('updated_at')
             ->columns([
                 TextColumn::make('title')
                     ->label('Judul')
@@ -167,6 +168,7 @@ class DocumentResource extends Resource
                     ->label('Kategori')
                     ->searchable(),
                 TextColumn::make('year')
+                    ->sortable()
                     ->label('Tahun')
                     ->searchable(),
                 ToggleColumn::make('published_at')

@@ -26,6 +26,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Unique;
 
 class ProductResource extends Resource
 {
@@ -36,7 +37,7 @@ class ProductResource extends Resource
     protected static ?string $navigationLabel = 'Peta Sebaran';
 
     protected static ?string $modelLabel = 'Komoditas';
-    
+
     protected static ?int $navigationSort = 2;
 
     protected static ?string $pluralModelLabel = 'Data Komoditas';
@@ -60,7 +61,26 @@ class ProductResource extends Resource
                 TextInput::make('name')
                     ->label('Nama Komoditas')
                     ->required()
-                    ->maxLength(255),
+                    ->maxLength(255)
+                    ->unique(
+                        table: Product::class,
+                        column: 'name',
+                        ignoreRecord: true,
+                        modifyRuleUsing: function (Unique $rule, Get $get, ?Product $record, $livewire) {
+                            $year = $record?->year ?? $livewire->tahun ?? date('Y');
+                            $districtId = $record?->district_id
+                                ?? District::where('slug', $livewire->activeTab)->value('id')
+                                ?? $livewire->activeTab;
+
+                            return $rule
+                                ->where('district_id', $districtId)
+                                ->where('sector', $get('sector'))
+                                ->where('year', $year);
+                        }
+                    )
+                    ->validationMessages([
+                        'unique' => 'Komoditas ini sudah terdaftar untuk distrik, sektor, dan tahun yang dipilih.',
+                    ]),
 
                 TextInput::make('amount')
                     ->label('Jumlah')
@@ -168,7 +188,7 @@ class ProductResource extends Resource
         return [
             Grid::make(2)->schema([
                 TextInput::make('name')
-                    ->label('Nama Kecamatan')
+                    ->label('Nama Distrik')
                     ->required()
                     ->live(onBlur: true)
                     ->afterStateUpdated(fn (Set $set, ?string $state) => $set('slug', Str::slug((string) $state))),
@@ -176,6 +196,7 @@ class ProductResource extends Resource
                 TextInput::make('slug')
                     ->label('Slug')
                     ->required()
+                    ->disabled()
                     ->unique(District::class, 'slug', ignoreRecord: true),
 
                 TextInput::make('agricultural_land_area')

@@ -14,9 +14,10 @@ return new class extends Migration
             $table->string('sector');
             $table->string('name');
             $table->decimal('amount', 15, 2)->default(0);
+            $table->string('year');
             $table->timestamps();
 
-            $table->unique(['district_id', 'sector', 'name'], 'products_district_item_unique');
+            $table->unique(['district_id', 'sector', 'name', 'year'], 'products_district_item_unique');
         });
     }
 
