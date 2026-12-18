@@ -17,6 +17,8 @@ use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\Layout\Split;
+use Filament\Tables\Columns\Layout\Stack;
 use Filament\Tables\Columns\SpatieMediaLibraryImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ToggleColumn;
@@ -73,42 +75,55 @@ class GalleryResource extends Resource
     {
         return $table
             ->columns([
-                SpatieMediaLibraryImageColumn::make('images')
-                    ->label('Foto')
-                    ->collection('gallery-images')
-                    ->conversion('preview')
-                    ->imageHeight(40)
-                    ->stacked()
-                    ->limit(3)
-                    ->limitedRemainingText(),
-                TextColumn::make('title')
-                    ->label('Judul album')
-                    ->searchable()
-                    ->sortable(),
-                TextColumn::make('published_at')
-                    ->label('Tanggal publikasi')
-                    ->date('j M Y')
-                    ->sortable(),
-                ToggleColumn::make('is_published')
-                    ->label('Publikasi')
-                    ->getStateUsing(fn (Gallery $record): bool => (bool) $record->published_at?->lte(today()))
-                    ->updateStateUsing(function (Gallery $record, bool $state): void {
-                        $record->update(['published_at' => $state ? today() : null]);
+                Stack::make([
+                    SpatieMediaLibraryImageColumn::make('images')
+                        ->collection('gallery-images')
+                        ->conversion('preview')
+                        ->limit(1)
+                        ->imageHeight('180px')
+                        ->imageWidth('100%')
+                        ->extraImgAttributes([
+                            'class' => 'object-cover rounded-lg w-full',
+                        ]),
 
-                        Notification::make()
-                            ->title($state ? 'Album dipublikasikan' : 'Album dijadikan draf')
-                            ->success()
-                            ->send();
-                    })
-                    ->onColor('success')
-                    ->offColor('gray'),
+                    TextColumn::make('title')
+                        ->weight('bold')
+                        ->searchable()
+                        ->sortable()
+                        ->limit(60),
+
+                    Split::make([
+                        TextColumn::make('published_at')
+                            ->date('j M Y')
+                            ->color('gray')
+                            ->sortable(),
+
+                        ToggleColumn::make('is_published')
+                            ->label('Publikasi')
+                            ->getStateUsing(fn (Gallery $record): bool => (bool) $record->published_at?->lte(today()))
+                            ->updateStateUsing(function (Gallery $record, bool $state): void {
+                                $record->update(['published_at' => $state ? today() : null]);
+
+                                Notification::make()
+                                    ->title($state ? 'Album dipublikasikan' : 'Album dijadikan draf')
+                                    ->success()
+                                    ->send();
+                            })
+                            ->onColor('success')
+                            ->offColor('gray')
+                            ->grow(false),
+                    ])->from('sm'),
+                ])->space(3),
+            ])
+            ->contentGrid([
+                'md' => 2,
+                'xl' => 3,
             ])
             ->defaultSort('published_at', 'desc')
+            ->paginated([6, 12, 24, 48])
             ->recordActions([
-                ActionGroup::make([
-                    EditAction::make()->label('Ubah')->color('warning'),
-                    DeleteAction::make()->label('Hapus'),
-                ])->label('Aksi lainnya'),
+                EditAction::make()->label('Ubah')->color('warning')->button(),
+                DeleteAction::make()->label('Hapus')->button(),
             ])
             ->toolbarActions([
                 DeleteBulkAction::make()->label('Hapus pilihan'),
